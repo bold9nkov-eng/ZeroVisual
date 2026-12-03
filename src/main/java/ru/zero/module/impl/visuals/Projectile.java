@@ -76,6 +76,12 @@ public class Projectile extends Module {
    public static SliderSetting lineAlpha = new SliderSetting("Прозрачность", 145.0F, 20.0F, 255.0F, 1.0F, false);
    public static SliderSetting simulationSteps = new SliderSetting("Длина траектории", 120.0F, 20.0F, 260.0F, 1.0F, false);
    public static SliderSetting simulationStep = new SliderSetting("Точность", 0.15F, 0.05F, 1.0F, 0.05F, false);
+   public static BooleanSetting showPathParticles = new BooleanSetting("Частицы вдоль пути", true);
+   public static BooleanSetting showStartMarker = new BooleanSetting("Маркер старта", true);
+   public static BooleanSetting showImpactMarker = new BooleanSetting("Маркер приземления", true);
+   public static BooleanSetting pulseImpactMarker = new BooleanSetting("Пульсация маркера", true);
+   public static BooleanSetting smoothGradient = new BooleanSetting("Плавный градиент", true);
+   public static SliderSetting markerSize = new SliderSetting("Размер маркеров", 1.0F, 0.5F, 2.0F, 0.1F, false);
 
    public Projectile() {
       this.addSettings(new Setting[] {
@@ -90,7 +96,13 @@ public class Projectile extends Module {
             lineWidth,
             lineAlpha,
             simulationSteps,
-            simulationStep
+            simulationStep,
+            showPathParticles,
+            showStartMarker,
+            showImpactMarker,
+            pulseImpactMarker,
+            smoothGradient,
+            markerSize
       });
    }
 
@@ -168,7 +180,7 @@ public class Projectile extends Module {
          if (p0 == null || p1 == null) {
             continue;
          }
-         int color = ColorUtil.interpolate(startColor, endColor, i * stepT);
+         int color = smoothGradient.get() ? ColorUtil.interpolate(startColor, endColor, i * stepT) : startColor;
          renderer.drawLine(p0, p1, width, color, depthTest);
       }
 
@@ -194,34 +206,36 @@ public class Projectile extends Module {
          boolean depthTest
    ) {
       int size = points.size();
-      double step = Math.max(0.05, simulationStep.get());
-      int stride = Math.max(1, (int) Math.round(0.5 / step));
+      if (showPathParticles.get()) {
+         double step = Math.max(0.05, simulationStep.get());
+         int stride = Math.max(1, (int) Math.round(0.5 / step));
       Camera camera = renderer.camera();
       Vec3d cameraPos = camera.getCameraPos();
 
-      for (int i = 0; i < size; i += stride) {
-         Vec3d point = points.get(i);
-         if (point == null) {
-            continue;
+      if (showPathParticles.get()) {
+         for (int i = 0; i < size; i += stride) {
+            Vec3d point = points.get(i);
+            if (point == null) continue;
+            float t = i * stepT;
+            int color = smoothGradient.get() ? ColorUtil.interpolate(startColor, endColor, t) : startColor;
+            double halfSize = Math.max(0.05, 0.13 * (1.0 - t * 0.5)) * markerSize.current;
+            this.emitBillboard(renderer, point, cameraPos, halfSize, color, depthTest);
          }
-         float t = i * stepT;
-         int color = ColorUtil.interpolate(startColor, endColor, t);
-         double halfSize = Math.max(0.05, 0.13 * (1.0 - t * 0.5));
-         this.emitBillboard(renderer, point, cameraPos, halfSize, color, depthTest);
       }
 
       Vec3d head = points.get(0);
-      if (head != null) {
-         this.emitBillboard(renderer, head, cameraPos, 0.17, startColor, depthTest);
+      if (showStartMarker.get() && head != null) {
+         this.emitBillboard(renderer, head, cameraPos, 0.17 * markerSize.current, startColor, depthTest);
       }
 
       Vec3d impact = points.get(size - 1);
-      if (impact != null) {
+      if (showImpactMarker.get() && impact != null) {
+         double pulse = pulseImpactMarker.get() ? 1.0 + 0.18 * Math.sin(System.currentTimeMillis() / 120.0) : 1.0;
          this.emitBillboard(
                renderer,
                impact,
                cameraPos,
-               0.23,
+               0.23 * markerSize.current * pulse,
                ColorUtil.replAlpha(endColor, Math.min(255, ColorUtil.alpha(endColor) + 40)),
                depthTest
          );

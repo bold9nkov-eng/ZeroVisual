@@ -38,6 +38,7 @@ import ru.zero.module.api.setting.Setting;
 import ru.zero.module.api.setting.impl.BooleanSetting;
 import ru.zero.module.api.setting.impl.MultiBooleanSetting;
 import ru.zero.module.api.setting.impl.SliderSetting;
+import ru.zero.module.impl.utils.FPSOptimization;
 import ru.zero.util.color.ColorUtil;
 import ru.zero.util.render.core.Renderer2D;
 import ru.zero.util.render.world.WorldRenderer;
@@ -100,7 +101,7 @@ public class Projectile extends Module {
       }
 
       WorldRenderer renderer = event.worldRenderer();
-      int maxSteps = Math.max(1, (int) simulationSteps.get());
+      int maxSteps = FPSOptimization.projectileSteps(Math.max(1, (int) simulationSteps.get()));
       double step = Math.max(0.05, simulationStep.get());
       double width = Math.max(0.1, lineWidth.get());
       int alpha = Math.max(0, Math.min(255, (int) lineAlpha.get()));
@@ -111,7 +112,7 @@ public class Projectile extends Module {
       if (showWorldProjectiles.get()) {
          int processed = 0;
          for (Entity entity : mc.world.getEntities()) {
-            if (processed >= MAX_WORLD_PROJECTILES_PER_FRAME) {
+            if (processed >= Math.min(MAX_WORLD_PROJECTILES_PER_FRAME, FPSOptimization.projectileLimit())) {
                break;
             }
             if (!(entity instanceof ProjectileEntity projectile)) {
@@ -171,7 +172,9 @@ public class Projectile extends Module {
          renderer.drawLine(p0, p1, width, color, depthTest);
       }
 
-      this.renderTrajectoryParticles(renderer, points, startColor, endColor, stepT, depthTest);
+      if (FPSOptimization.renderTrajectoryParticles()) {
+         this.renderTrajectoryParticles(renderer, points, startColor, endColor, stepT, depthTest);
+      }
 
       if (showImpactBlock.get() && trajectory.impactBlock != null && trajectory.showImpact) {
          BlockOverlay.renderHighlightForBlock(renderer, mc.world, trajectory.impactBlock, mc.player, BlockOverlay.resolveBaseColor());

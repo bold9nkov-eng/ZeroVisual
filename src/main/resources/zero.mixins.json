@@ -61,12 +61,6 @@
     "ClientWorldMixin",
     "IItemDisplayEntity",
     "GameRendererAccessor",
-    "glass.DrawContextAccessor",
-    "glass.GuiRenderStateAccessor",
-    "glass.GuiRendererAccessor",
-    "glass.GuiRendererMixin",
-    "glass.ShaderLoaderMixin",
-    "glass.GameRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -206,13 +206,12 @@ public class Projectile extends Module {
          boolean depthTest
    ) {
       int size = points.size();
-      if (showPathParticles.get()) {
-         double step = Math.max(0.05, simulationStep.get());
-         int stride = Math.max(1, (int) Math.round(0.5 / step));
       Camera camera = renderer.camera();
       Vec3d cameraPos = camera.getCameraPos();
 
       if (showPathParticles.get()) {
+         double step = Math.max(0.05, simulationStep.get());
+         int stride = Math.max(1, (int) Math.round(0.5 / step));
          for (int i = 0; i < size; i += stride) {
             Vec3d point = points.get(i);
             if (point == null) continue;

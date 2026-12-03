@@ -281,16 +281,24 @@ public class Zero implements ClientModInitializer {
 
    public static void onRender() {
       if (modInitialized) {
+         // Do not touch the OpenGL state or construct Zero's renderer on the title
+         // screen. Some NVIDIA driver versions crash natively while the custom GL
+         // backend is being created. Wait until a world is active or the Zero GUI
+         // is explicitly opened; vanilla menus must remain usable without our GL code.
+         MinecraftClient client = MinecraftClient.getInstance();
+         if (client == null || client.getWindow() == null) {
+            return;
+         }
+         boolean zeroGuiOpen = client.currentScreen instanceof GuiClient;
+         if (client.world == null && !zeroGuiOpen) {
+            return;
+         }
+
          GlState.Snapshot snapshot = GlState.push();
 
          try {
             if (!initialized && !LunarCompat.shouldDeferGpuInit()) {
                onInit();
-            }
-
-            MinecraftClient client = MinecraftClient.getInstance();
-            if (client == null || client.getWindow() == null) {
-               return;
             }
 
             int width = client.getWindow().getFramebufferWidth();

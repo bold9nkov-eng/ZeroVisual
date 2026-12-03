@@ -81,8 +81,14 @@ public final class GlBackend implements RenderBackend {
    public GlBackend() {
       GLCapabilities caps = GL.getCapabilities();
       boolean isMac = PlatformUtil.isMac();
-      this.ssboSupported = !isMac && (caps.OpenGL43 || caps.GL_ARB_shader_storage_buffer_object);
-      this.debugOutputSupported = !isMac && (caps.OpenGL43 || caps.GL_KHR_debug);
+      // The SSBO path is opt-in. Some Windows/NVIDIA driver combinations report GL errors
+      // while creating or updating the storage buffer; the 3.3 instanced-attribute path
+      // is simpler and is the safer default for a client mod running inside Minecraft.
+      boolean preferSsbo = Boolean.getBoolean("zero.renderer.ssbo");
+      this.ssboSupported = preferSsbo && !isMac && (caps.OpenGL43 || caps.GL_ARB_shader_storage_buffer_object);
+      // Debug callbacks are useful for diagnosis but can be noisy and add driver work.
+      // Enable explicitly with -Dzero.gl.debug=true.
+      this.debugOutputSupported = Boolean.getBoolean("zero.gl.debug") && !isMac && (caps.OpenGL43 || caps.GL_KHR_debug);
       boolean instancedArraysSupported = caps.OpenGL33 || caps.GL_ARB_instanced_arrays;
       boolean drawInstancedSupported = caps.OpenGL31 || caps.GL_ARB_draw_instanced;
       if (this.ssboSupported || instancedArraysSupported && drawInstancedSupported) {

@@ -219,39 +219,31 @@ public class Zero implements ClientModInitializer {
       }
    }
 
+   /**
+    * Emergency safe mode: the custom LWJGL renderer is disabled.
+    * Some NVIDIA OpenGL drivers crash natively during renderer construction.
+    * Keep the gameplay/client modules loaded while avoiding all custom GL setup.
+    */
    public static void ensureRendererInitialized() {
-      if (LunarCompat.shouldDeferGpuInit()) {
-         return;
-      }
-      if (!initialized) {
-         onInit();
-      }
+      // Intentionally disabled until the renderer is rebuilt on Minecraft's
+      // supported rendering abstractions and verified on affected NVIDIA systems.
    }
 
    public static synchronized void reloadVisualRenderer() {
+      // Custom renderer is disabled in emergency safe mode.
       EntityFramebufferCaptureManager.getInstance().setEnabled(false);
-      TextureLoader.clearCache();
-      FontRegistry.shutdown();
-      if (backend != null) {
-         backend.destroy();
-         backend = null;
-      }
       renderer = null;
       uiFont = null;
       initialized = false;
-      onInit();
    }
 
    private static synchronized void onInit() {
-      if (!initialized) {
-         backend = createBackend();
-         TextureLoader.initialize(backend);
-         renderer = new Renderer2D(backend);
-         FontRegistry.initialize(backend, renderer);
-         uiFont = FontRegistry.INTER_MEDIUM;
-         initialized = true;
-         System.out.println("[Zero] Visual renderer initialized (backend=" + backend.getClass().getSimpleName() + ")");
-      }
+      // Deliberately no-op: constructing GlBackend caused native NVIDIA
+      // nvoglv64.dll access violations on affected systems.
+      initialized = false;
+      backend = null;
+      renderer = null;
+      uiFont = null;
    }
 
    private static RenderBackend createBackend() {
@@ -280,7 +272,10 @@ public class Zero implements ClientModInitializer {
    }
 
    public static void onRender() {
-      if (modInitialized) {
+      // Emergency safe mode: skip every custom renderer call. This avoids
+      // touching LWJGL/OpenGL from Zero's render pipeline entirely.
+      return;
+      /* if (modInitialized) {
          // Do not touch the OpenGL state or construct Zero's renderer on the title
          // screen. Some NVIDIA driver versions crash natively while the custom GL
          // backend is being created. Wait until a world is active or the Zero GUI
@@ -343,7 +338,7 @@ public class Zero implements ClientModInitializer {
          } finally {
             GlState.pop(snapshot);
          }
-      }
+      } */
    }
 
    @Generated

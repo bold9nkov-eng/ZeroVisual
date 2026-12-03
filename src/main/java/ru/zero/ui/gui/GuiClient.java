@@ -96,7 +96,7 @@ public class GuiClient extends Screen {
    }
 
    public boolean mouseScrolled(double pMouseX, double pMouseY, double pScrollX, double pScrollY) {
-      return SafeGuiRenderer.mouseScrolled(pScrollY) || super.mouseScrolled(pMouseX, pMouseY, pMouseX, pMouseY);
+      return SafeGuiRenderer.mouseScrolled(pScrollY) || super.mouseScrolled(pMouseX, pMouseY, pScrollX, pScrollY);
    }
 
    @Override

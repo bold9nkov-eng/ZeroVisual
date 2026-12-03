@@ -34,7 +34,7 @@ public final class RenderHandler {
                       GuiRender.render(event.renderer(), drawContext, mousePos.x(), mousePos.y(), client.getRenderTickCounter().getDynamicDeltaTicks());
                    }
                 }
-                ru.zero.util.render.glass.zero.ZeroGlassApi.end();
+                // Custom OpenGL glass pass disabled in emergency NVIDIA-safe mode.
              }
          });
       }

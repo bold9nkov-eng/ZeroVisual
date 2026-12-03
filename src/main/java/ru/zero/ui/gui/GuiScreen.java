@@ -119,15 +119,15 @@ public class GuiScreen {
          && Zero.get.visualLinkingClient.isPrimeOnTargetServer();
       boolean showCosmetics = ru.zero.cosmetic.CosmeticState.isEnabled();
       if (showPrime && showCosmetics) {
-         return new Category[] { Category.Visuals, Category.Utils, Category.Prime, Category.Cosmetics };
+         return new Category[] { Category.Visuals, Category.Utils, Category.FPS, Category.Prime, Category.Cosmetics };
       }
       if (showPrime) {
-         return new Category[] { Category.Visuals, Category.Utils, Category.Prime };
+         return new Category[] { Category.Visuals, Category.Utils, Category.FPS, Category.Prime };
       }
       if (showCosmetics) {
-         return new Category[] { Category.Visuals, Category.Utils, Category.Cosmetics };
+         return new Category[] { Category.Visuals, Category.Utils, Category.FPS, Category.Cosmetics };
       }
-      return new Category[] { Category.Visuals, Category.Utils };
+      return new Category[] { Category.Visuals, Category.Utils, Category.FPS };
    }
 
    public static void refreshCategoriesAndModules() {

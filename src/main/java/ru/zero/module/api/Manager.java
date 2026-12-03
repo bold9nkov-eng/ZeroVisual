@@ -49,6 +49,7 @@ import ru.zero.module.impl.utils.ElytraHelper;
 import ru.zero.module.impl.utils.InvMove;
 import ru.zero.module.impl.utils.NoDamage;
 import ru.zero.module.impl.utils.Optimizer;
+import ru.zero.module.impl.utils.FPSOptimization;
 import ru.zero.module.impl.utils.Zoom;
 import ru.zero.module.impl.utils.MaceHelper;
 
@@ -95,6 +96,7 @@ this.module.add(new Screen());
       this.module.add(new ClickBind());
       this.module.add(new ElytraHelper());
       this.module.add(new Optimizer());
+      this.module.add(new FPSOptimization());
       this.module.add(new NoDamage());
       this.module.add(new Zoom());
       this.module.add(new HitSound());

@@ -2,48 +2,49 @@ package ru.zero.client;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import ru.zero.Zero;
-import ru.zero.event.EventInit;
-import ru.zero.event.lifecycle.ClientTickEvent;
 import ru.zero.ui.gui.GuiClient;
 
+/**
+ * Uses Fabric's own end-client-tick callback instead of the custom event bus.
+ * This keeps the menu keybind independent from Zero's render/event pipeline.
+ */
 @Environment(EnvType.CLIENT)
 public final class MenuKeyHandler {
-   private int lastBoundKey = Integer.MIN_VALUE;
+   private static boolean registered;
+   private static int lastBoundKey = Integer.MIN_VALUE;
+
+   private MenuKeyHandler() {}
 
    public static void register() {
-      ru.zero.event.EventManager.register(new MenuKeyHandler());
+      if (registered) return;
+      registered = true;
+      ClientTickEvents.END_CLIENT_TICK.register(MenuKeyHandler::onClientTick);
    }
 
-   @EventInit
-   public void onClientTick(ClientTickEvent event) {
-      if (!Zero.isModInitialized() || Zero.get == null || ZeroKeyBindings.OPEN_MENU == null) {
-         return;
-      }
-
-      MinecraftClient client = event.client();
-      if (client == null || client.currentScreen != null) {
+   private static void onClientTick(MinecraftClient client) {
+      if (!Zero.isModInitialized() || Zero.get == null || ZeroKeyBindings.OPEN_MENU == null || client == null) {
          return;
       }
 
       int boundKey = ZeroKeyBindings.getBoundKeyCode();
-      if (boundKey != this.lastBoundKey) {
-         this.lastBoundKey = boundKey;
+      if (boundKey != lastBoundKey) {
+         lastBoundKey = boundKey;
          ZeroKeyBindings.syncToMenuModule();
       }
 
       while (ZeroKeyBindings.OPEN_MENU.wasPressed()) {
-         GuiClient gui = Zero.get.getGuiClient();
-         if (gui == null) {
-            return;
-         }
-
-         client.setScreen(gui);
-         if (client.mouse != null) {
-            client.mouse.unlockCursor();
+         if (client.currentScreen instanceof GuiClient) {
+            client.setScreen(null);
+         } else if (client.currentScreen == null) {
+            GuiClient gui = Zero.get.getGuiClient();
+            if (gui != null) {
+               client.setScreen(gui);
+               if (client.mouse != null) client.mouse.unlockCursor();
+            }
          }
       }
-
    }
 }

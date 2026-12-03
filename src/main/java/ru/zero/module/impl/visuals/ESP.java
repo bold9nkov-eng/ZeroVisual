@@ -37,6 +37,7 @@ import ru.zero.module.api.setting.impl.HueSetting;
 import ru.zero.module.api.setting.impl.MultiBooleanSetting;
 import ru.zero.util.color.ColorUtil;
 import ru.zero.util.render.world.WorldRenderUtil;
+import ru.zero.module.impl.utils.FPSOptimization;
 
 @IModule(name = "ESP", description = " ", category = Category.Visuals, bind = -1)
 @Environment(EnvType.CLIENT)
@@ -125,7 +126,8 @@ public class ESP extends Module {
              continue;
           }
 
-          if (mc.player.squaredDistanceTo(entity.getX(), entity.getY(), entity.getZ()) > MAX_RENDER_DISTANCE_SQ) {
+          double maxDistanceSq = Math.min(MAX_RENDER_DISTANCE_SQ, FPSOptimization.espDistanceSquared());
+          if (mc.player.squaredDistanceTo(entity.getX(), entity.getY(), entity.getZ()) > maxDistanceSq) {
              continue;
           }
 

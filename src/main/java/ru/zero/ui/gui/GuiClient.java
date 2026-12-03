@@ -66,10 +66,8 @@ public class GuiClient extends Screen {
    }
 
     public void render(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
-       ru.zero.util.render.glass.zero.ZeroGlassApi.begin(context);
-       if (LunarCompat.isLunarClient()) {
-          LunarOverlayRender.renderMenuIfNeeded(context, mouseX, mouseY, deltaTicks);
-       }
+       // Safe GUI uses only Minecraft's vanilla DrawContext. No custom GL renderer.
+       SafeGuiRenderer.render(context, mouseX, mouseY);
     }
 
    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
@@ -80,8 +78,10 @@ public class GuiClient extends Screen {
 
    @Override
    public boolean mouseClicked(Click click, boolean bl) {
-      Renderer2D renderer = Zero.getRenderer();
-      return renderer != null && GuiMouseClicked.mouseClicked(renderer, click.x(), click.y(), click.button()) ? true : super.mouseClicked(click, bl);
+      if (SafeGuiRenderer.mouseClicked(click.x(), click.y(), click.button(), this.width, this.height)) {
+         return true;
+      }
+      return super.mouseClicked(click, bl);
    }
 
    @Override
@@ -96,12 +96,13 @@ public class GuiClient extends Screen {
    }
 
    public boolean mouseScrolled(double pMouseX, double pMouseY, double pScrollX, double pScrollY) {
-      return GuiMouseScrolled.mouseScrolled(pMouseX, pMouseY, pScrollX, pScrollY) ? true : super.mouseScrolled(pMouseX, pMouseY, pScrollX, pScrollY);
+      return SafeGuiRenderer.mouseScrolled(pScrollY) || super.mouseScrolled(pMouseX, pMouseY, pScrollX, pScrollY);
    }
 
    @Override
    public boolean keyPressed(KeyInput input) {
-      return GuiKeyPressed.keyPressed(input.key(), input.scancode(), input.modifiers()) ? true : super.keyPressed(input);
+      if (SafeGuiRenderer.keyPressed(input.key())) return true;
+      return super.keyPressed(input);
    }
 
    @Override

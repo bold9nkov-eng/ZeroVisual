@@ -65,6 +65,7 @@ public class Optimizer extends Module {
    }
 
    public static float optimizeHudBlur(float baseRadius) {
+      if (!FPSOptimization.renderHudBlur()) return 0.0F;
       if (!isEnabled() || !optimizeBlur.get()) {
          return baseRadius;
       }
@@ -73,6 +74,7 @@ public class Optimizer extends Module {
    }
 
    public static float optimizeGuiBlur(float baseRadius) {
+      if (!FPSOptimization.renderMenuBlur()) return 0.0F;
       if (!isEnabled() || !optimizeBlur.get()) {
          return baseRadius;
       }
@@ -97,14 +99,14 @@ public class Optimizer extends Module {
    }
 
    public static boolean shouldRenderHudShadow() {
-      return !isEnabled() || !disableHudShadow.get();
+      return (!isEnabled() || !disableHudShadow.get()) && FPSOptimization.renderHudShadows();
    }
 
    public static boolean shouldDisableWeather() {
-      return isEnabled() && disableWeather.get();
+      return (isEnabled() && disableWeather.get()) || (FPSOptimization.active() && !FPSOptimization.weatherEffects.get());
    }
 
    public static boolean shouldDisableFog() {
-      return isEnabled() && disableFog.get();
+      return (isEnabled() && disableFog.get()) || (FPSOptimization.active() && !FPSOptimization.worldFog.get());
    }
 }

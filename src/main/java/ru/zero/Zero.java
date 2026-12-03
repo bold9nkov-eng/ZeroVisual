@@ -219,77 +219,81 @@ public class Zero implements ClientModInitializer {
       }
    }
 
+   /**
+    * Emergency safe mode: the custom LWJGL renderer is disabled.
+    * Some NVIDIA OpenGL drivers crash natively during renderer construction.
+    * Keep the gameplay/client modules loaded while avoiding all custom GL setup.
+    */
    public static void ensureRendererInitialized() {
-      if (LunarCompat.shouldDeferGpuInit()) {
-         return;
-      }
-      if (!initialized) {
-         onInit();
-      }
+      // Intentionally disabled until the renderer is rebuilt on Minecraft's
+      // supported rendering abstractions and verified on affected NVIDIA systems.
    }
 
    public static synchronized void reloadVisualRenderer() {
+      // Custom renderer is disabled in emergency safe mode.
       EntityFramebufferCaptureManager.getInstance().setEnabled(false);
-      TextureLoader.clearCache();
-      FontRegistry.shutdown();
-      if (backend != null) {
-         backend.destroy();
-         backend = null;
-      }
       renderer = null;
       uiFont = null;
       initialized = false;
-      onInit();
    }
 
    private static synchronized void onInit() {
-      if (!initialized) {
-         backend = createBackend();
-         TextureLoader.initialize(backend);
-         renderer = new Renderer2D(backend);
-         FontRegistry.initialize(backend, renderer);
-         uiFont = FontRegistry.INTER_MEDIUM;
-         initialized = true;
-         System.out.println("[Zero] Visual renderer initialized (backend=" + backend.getClass().getSimpleName() + ")");
-      }
+      // Deliberately no-op: constructing GlBackend caused native NVIDIA
+      // nvoglv64.dll access violations on affected systems.
+      initialized = false;
+      backend = null;
+      renderer = null;
+      uiFont = null;
    }
 
    private static RenderBackend createBackend() {
-      // HUD blur is implemented by the OpenGL post-processing pipeline. Vulkan is
-      // still opt-in, because mixing its final composite with GL blur can replace
-      // the HUD render target on some drivers.
-      String requested = System.getProperty("zero.renderer", "gl").trim();
-      boolean wantGl = requested.equalsIgnoreCase("gl");
-      if (!wantGl) {
+      // Keep the broadly compatible OpenGL 3.3 instanced-attribute renderer as the
+      // default. SSBO rendering is opt-in because a driver may expose OpenGL 4.3 while
+      // still mishandling the storage-buffer path used by this client.
+      String requested = System.getProperty("zero.renderer", "safe").trim().toLowerCase(java.util.Locale.ROOT);
+      if (requested.equals("vulkan")) {
          try {
             RenderBackend vk = new VulkanBackend();
             if (((VulkanBackend) vk).isVulkanReady()) {
-               System.out.println("[Zero] Using Vulkan render backend (default). Use -Dzero.renderer=gl to force GL.");
+               System.out.println("[Zero] Using Vulkan render backend");
                return vk;
             }
-            System.err.println("[Zero] Vulkan backend not ready, falling back to GL");
+            System.err.println("[Zero] Vulkan backend not ready; using safe OpenGL renderer");
             vk.destroy();
          } catch (Throwable t) {
-            System.err.println("[Zero] Vulkan backend creation failed, falling back to GL: " + t.getMessage());
-            t.printStackTrace();
+            System.err.println("[Zero] Vulkan backend creation failed; using safe OpenGL renderer: " + t.getMessage());
          }
+      } else if (requested.equals("ssbo")) {
+         System.setProperty("zero.renderer.ssbo", "true");
+         System.out.println("[Zero] SSBO renderer explicitly enabled");
       }
-      System.out.println("[Zero] Using OpenGL render backend");
+      System.out.println("[Zero] Using compatibility OpenGL renderer (3.3 instanced attributes)");
       return new GlBackend();
    }
 
    public static void onRender() {
-      if (modInitialized) {
+      // Emergency safe mode: skip every custom renderer call. This avoids
+      // touching LWJGL/OpenGL from Zero's render pipeline entirely.
+      return;
+      /* if (modInitialized) {
+         // Do not touch the OpenGL state or construct Zero's renderer on the title
+         // screen. Some NVIDIA driver versions crash natively while the custom GL
+         // backend is being created. Wait until a world is active or the Zero GUI
+         // is explicitly opened; vanilla menus must remain usable without our GL code.
+         MinecraftClient client = MinecraftClient.getInstance();
+         if (client == null || client.getWindow() == null) {
+            return;
+         }
+         boolean zeroGuiOpen = client.currentScreen instanceof GuiClient;
+         if (client.world == null && !zeroGuiOpen) {
+            return;
+         }
+
          GlState.Snapshot snapshot = GlState.push();
 
          try {
             if (!initialized && !LunarCompat.shouldDeferGpuInit()) {
                onInit();
-            }
-
-            MinecraftClient client = MinecraftClient.getInstance();
-            if (client == null || client.getWindow() == null) {
-               return;
             }
 
             int width = client.getWindow().getFramebufferWidth();
@@ -334,7 +338,7 @@ public class Zero implements ClientModInitializer {
          } finally {
             GlState.pop(snapshot);
          }
-      }
+      } */
    }
 
    @Generated

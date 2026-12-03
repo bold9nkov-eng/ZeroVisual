@@ -33,7 +33,6 @@ import ru.zero.module.impl.visuals.NoRender;
 import ru.zero.module.impl.visuals.Particles;
 import ru.zero.module.impl.visuals.Projectile;
 import ru.zero.module.impl.visuals.RTXSounds;
-import ru.zero.module.impl.visuals.Screen;
 import ru.zero.module.impl.visuals.Svetych;
 import ru.zero.module.impl.visuals.SwingAnimation;
 import ru.zero.module.impl.visuals.TargetESP;
@@ -49,12 +48,10 @@ import ru.zero.module.impl.utils.ElytraHelper;
 import ru.zero.module.impl.utils.InvMove;
 import ru.zero.module.impl.utils.NoDamage;
 import ru.zero.module.impl.utils.Optimizer;
+import ru.zero.module.impl.utils.FPSOptimization;
 import ru.zero.module.impl.utils.Zoom;
 import ru.zero.module.impl.utils.MaceHelper;
 
-/**
- * Список модулей клиента: только Visuals, Misc и Utils. Каталоги combat/movement/player не используются.
- */
 @Environment(EnvType.CLIENT)
 public class Manager {
    public ArrayList<Module> module = new ArrayList<>();
@@ -67,7 +64,6 @@ public class Manager {
       this.module.add(new Hud());
       this.module.add(new Keystrokes());
       this.module.add(new Arrows());
-this.module.add(new Screen());
       this.module.add(new ItemESP());
       this.module.add(new ItemPhysics());
       this.module.add(new Svetych());
@@ -75,26 +71,26 @@ this.module.add(new Screen());
       this.module.add(new Projectile());
       this.module.add(new BlockOverlay());
       this.module.add(new NoRender());
-       this.module.add(new SwingAnimation());
-       this.module.add(new Cosmetics());
-       this.module.add(new Hat());
+      this.module.add(new SwingAnimation());
+      this.module.add(new Cosmetics());
+      this.module.add(new Hat());
       this.module.add(new TargetESP());
       this.module.add(new CustomWorld());
-       // this.module.add(new SkyBox()); // hidden, code retained
       this.module.add(new NightVision());
       this.module.add(new AspectRation());
       this.module.add(new RTXSounds());
       this.module.add(new Crosshair());
       this.module.add(new HitColor());
       this.module.add(new NoFluid());
-       this.module.add(new CustomHitbox());
-       this.module.add(new ShulkerPreview());
-       this.module.add(new HandsShader());
-       this.module.add(new InvMove());
+      this.module.add(new CustomHitbox());
+      this.module.add(new ShulkerPreview());
+      this.module.add(new HandsShader());
+      this.module.add(new InvMove());
       this.module.add(new ItemScroller());
       this.module.add(new ClickBind());
       this.module.add(new ElytraHelper());
       this.module.add(new Optimizer());
+      this.module.add(new FPSOptimization());
       this.module.add(new NoDamage());
       this.module.add(new Zoom());
       this.module.add(new HitSound());
@@ -102,63 +98,35 @@ this.module.add(new Screen());
       this.module.add(new ClientTune());
       this.module.add(new AutoResell());
       this.module.add(new AutoInvisibility());
-        this.module.add(new MaceHelper());  // <-- Добавленная регистрация
-        this.module.add(new Pets());
-       this.module.add(new KillEffect());
+      this.module.add(new MaceHelper());
+      this.module.add(new Pets());
+      this.module.add(new KillEffect());
       this.module.add(new PrimeParticles());
       this.rebuildCache();
    }
 
    private void rebuildCache() {
       this.classCache.clear();
-      for (Module m : this.module) {
-         this.classCache.put(m.getClass(), m);
-      }
+      for (Module m : this.module) this.classCache.put(m.getClass(), m);
    }
-
-   public ArrayList<Module> getModules() {
-      return this.module;
-   }
-
+   public ArrayList<Module> getModules() { return this.module; }
    public <T extends Module> T get(Class<T> clazz) {
       Module exact = this.classCache.get(clazz);
-      if (exact != null) {
-         return clazz.cast(exact);
-      }
-      for (Module module1 : this.module) {
-         if (clazz.isAssignableFrom(module1.getClass())) {
-            return clazz.cast(module1);
-         }
-      }
+      if (exact != null) return clazz.cast(exact);
+      for (Module module1 : this.module) if (clazz.isAssignableFrom(module1.getClass())) return clazz.cast(module1);
       return null;
    }
-
    public Module getModule(Class<?> class1) {
       Module cached = this.classCache.get(class1);
-      if (cached != null) {
-         return cached;
-      }
-      for (Module module1 : this.module) {
-         if (module1.getClass() == class1) {
-            return module1;
-         }
-      }
-
+      if (cached != null) return cached;
+      for (Module module1 : this.module) if (module1.getClass() == class1) return module1;
       return null;
    }
-
    public ArrayList<Module> getType(Category category) {
       ArrayList<Module> modules = new ArrayList<>();
-
-      for (Module module1 : this.module) {
-         if (module1.category == category) {
-            modules.add(module1);
-         }
-      }
-
+      for (Module module1 : this.module) if (module1.category == category) modules.add(module1);
       return modules;
    }
-
    public Module[] getBind(int bind) {
       return Zero.get.manager.module.stream().filter(module -> module.bind == bind).toArray(Module[]::new);
    }

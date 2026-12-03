@@ -42,7 +42,6 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL32;
 import ru.zero.mixin.GameRendererAccessor;
-import ru.zero.mixin.GlGpuBufferAccessor;
 import ru.zero.module.impl.visuals.SkyBox;
 import ru.zero.util.render.backends.gl.ResourceUtils;
 
@@ -256,7 +255,6 @@ public final class EndSkyboxRenderer {
           }
 
           encoder.writeToBuffer(this.uniformBuffer.slice(), uniformData);
-          this.debugGpuBuffer();
 
          RenderPass renderPass = encoder.createRenderPass(
                () -> "Zero SkyBox",
@@ -279,37 +277,6 @@ public final class EndSkyboxRenderer {
          this.broken = true;
          LOGGER.error("SkyBox render failed, falling back to vanilla sky", error);
       }
-   }
-
-   private void debugGpuBuffer() {
-      if (this.gpuDebugLogged || this.uniformBuffer == null) {
-         return;
-      }
-
-      this.gpuDebugLogged = true;
-      int id = ((GlGpuBufferAccessor) (Object) this.uniformBuffer).zero$getId();
-      FloatBuffer data = BufferUtils.createFloatBuffer(UNIFORM_FLOATS);
-      GL15.glBindBuffer(GL32.GL_UNIFORM_BUFFER, id);
-      int bindError = GL11.glGetError();
-      GL15.glGetBufferSubData(GL32.GL_UNIFORM_BUFFER, 0L, data);
-      int readError = GL11.glGetError();
-      GL15.glBindBuffer(GL32.GL_UNIFORM_BUFFER, 0);
-      LOGGER.info(
-            "SkyConfig direct GPU readback: id={} bindError={} readError={} ray=({}, {}) disk={} toggles=({}, {}, {}, {}) strengths=({}, {}, {}, {})",
-            id,
-            bindError,
-            readError,
-            data.get(16),
-            data.get(17),
-            data.get(27),
-            data.get(32),
-            data.get(33),
-            data.get(34),
-            data.get(35),
-            data.get(36),
-            data.get(37),
-            data.get(38),
-            data.get(39));
    }
 
    private synchronized void ensureResources() {

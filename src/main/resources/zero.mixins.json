@@ -60,7 +60,7 @@
     "FogRendererMixin",
     "ClientWorldMixin",
     "IItemDisplayEntity",
-    "GameRendererAccessor",
+    "GameRendererAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

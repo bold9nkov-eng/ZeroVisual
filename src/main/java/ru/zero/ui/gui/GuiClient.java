@@ -66,7 +66,7 @@ public class GuiClient extends Screen {
    }
 
     public void render(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
-       ru.zero.util.render.glass.zero.ZeroGlassApi.begin(context);
+       // Liquid-glass renderer disabled in emergency NVIDIA-safe mode.
        if (LunarCompat.isLunarClient()) {
           LunarOverlayRender.renderMenuIfNeeded(context, mouseX, mouseY, deltaTicks);
        }

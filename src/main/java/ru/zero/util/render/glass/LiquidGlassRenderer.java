@@ -2,6 +2,8 @@ package ru.zero.util.render.glass;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.ScreenRect;
@@ -32,6 +34,23 @@ public final class LiquidGlassRenderer {
    }
 
    private static final MatrixStack SHARED_MATRIX = new MatrixStack();
+   private static final Map<Integer, ZeroGlassStyle> HUD_GLASS_STYLES = new HashMap<>();
+   private static final Map<Integer, ZeroGlassStyle> PANEL_GLASS_STYLES = new HashMap<>();
+
+   private static ZeroGlassStyle cachedGlassStyle(float alpha, boolean panel) {
+      int opacity = Math.max(0, Math.min(255, Math.round(alpha * 255.0F)));
+      Map<Integer, ZeroGlassStyle> cache = panel ? PANEL_GLASS_STYLES : HUD_GLASS_STYLES;
+      return cache.computeIfAbsent(opacity, value -> {
+         float opacityValue = value / 255.0F;
+         ZeroGlassStyle style = ZeroGlassStyle.create().tint(0x000000, 0.0F);
+         if (panel) {
+            return style.blurRadius(18).refThickness(16.0F).refFactor(1.35F)
+                  .refDispersion(5.0F).refFresnelFactor(15.0F).opacity(opacityValue);
+         }
+         return style.blurRadius(24).refThickness(20.0F).refFactor(1.4F)
+               .refDispersion(7.0F).refFresnelFactor(20.0F).noShadow().opacity(opacityValue);
+      });
+   }
 
    public static boolean isEnabled() {
       return GuiScreen.clientLiquidGlassSetting != null && GuiScreen.clientLiquidGlassSetting.get();
@@ -41,15 +60,7 @@ public final class LiquidGlassRenderer {
       if (r2 == null || w <= 0.0F || h <= 0.0F || alpha <= 0.0F) {
          return;
       }
-      ZeroGlassStyle style = ZeroGlassStyle.create()
-            .tint(0x000000, 0.0F)
-            .blurRadius(24)
-            .refThickness(20.0F)
-            .refFactor(1.4F)
-            .refDispersion(7.0F)
-            .refFresnelFactor(20.0F)
-            .noShadow()
-            .opacity(alpha);
+      ZeroGlassStyle style = cachedGlassStyle(alpha, false);
       float[] g = toZeroGlassCoords(r2, x, y, w, h, radius);
       boolean pushed = pushRendererClipScissor(r2);
       try {
@@ -76,14 +87,7 @@ public final class LiquidGlassRenderer {
          r2.rect(x, y, w, h, radius, fillColor);
          return;
       }
-      ZeroGlassStyle style = ZeroGlassStyle.create()
-            .tint(0x000000, 0.0F)
-            .blurRadius(18)
-            .refThickness(16.0F)
-            .refFactor(1.35F)
-            .refDispersion(5.0F)
-            .refFresnelFactor(15.0F)
-            .opacity(alpha);
+      ZeroGlassStyle style = cachedGlassStyle(alpha, true);
       float[] g = toZeroGlassCoords(r2, x, y, w, h, radius);
       boolean pushed = pushRendererClipScissor(r2);
       try {

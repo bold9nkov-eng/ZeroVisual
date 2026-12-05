@@ -9,6 +9,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 import ru.zero.module.impl.visuals.Hud;
+import ru.zero.module.impl.utils.Optimizer;
 import ru.zero.module.impl.visuals.HUD.HudEditor;
 import ru.zero.ui.draggable.DraggableManager;
 import ru.zero.util.render.core.Renderer2D;
@@ -37,6 +38,11 @@ public class WaterMark {
    private static float measuredIpSuffixWidth;
    private static String measuredPing = null;
    private static float measuredPingWidth;
+   private static float fpsLabelWidth = -1.0F;
+   private static float pingLabelWidth = -1.0F;
+   private static long lastConnectionInfoSecond = Long.MIN_VALUE;
+   private static String cachedIp = "N/A";
+   private static String cachedPing = "0ms";
 
    private static boolean isLocalAddress(String address) {
       return address.equalsIgnoreCase("localhost")
@@ -79,57 +85,50 @@ public class WaterMark {
          measuredTimeWidth = r2.measureText(FontRegistry.INTER_MEDIUM, timeStr, 28.0F).width;
       }
       float width = measuredPlayerNameWidth + 148.0F;
-      float fps = measuredFpsWidth
-         + r2.measureText(FontRegistry.INTER_SEMIBOLD, "fps", 28.0F).width
-         + 40.0F;
+      if (fpsLabelWidth < 0.0F) {
+         fpsLabelWidth = r2.measureText(FontRegistry.INTER_SEMIBOLD, "fps", 28.0F).width;
+      }
+      float fps = measuredFpsWidth + fpsLabelWidth + 40.0F;
       float time = measuredTimeWidth;
 
-      String ip = "N/A";
-      if (mc.isConnectedToLocalServer()) {
-         ip = "Integrated Server";
-      } else {
-         String resolvedIp = null;
-         String domainName = null;
-         if (mc.getCurrentServerEntry() != null) {
-            domainName = mc.getCurrentServerEntry().address;
-         }
-
-         if (domainName != null && !domainName.isEmpty() && DOMAIN_LETTER_PATTERN.matcher(domainName).find()) {
-            int colonIndex = domainName.lastIndexOf(58);
-            if (colonIndex > 0) {
-               resolvedIp = domainName.substring(0, colonIndex);
-            } else {
-               resolvedIp = domainName;
-            }
-         } else if (mc.getNetworkHandler() != null && mc.getNetworkHandler().getConnection() != null) {
-            SocketAddress address = mc.getNetworkHandler().getConnection().getAddress();
-            if (address != null) {
-               String addr = address.toString();
-               if (addr.startsWith("/")) {
-                  addr = addr.substring(1);
-               }
-
-               int colonIndex = addr.lastIndexOf(58);
-               if (colonIndex > 0) {
-                  resolvedIp = addr.substring(0, colonIndex);
-               } else {
-                  resolvedIp = addr;
+      if (currentSecond != lastConnectionInfoSecond) {
+         lastConnectionInfoSecond = currentSecond;
+         String ip = "N/A";
+         if (mc.isConnectedToLocalServer()) {
+            ip = "Integrated Server";
+         } else {
+            String resolvedIp = null;
+            String domainName = mc.getCurrentServerEntry() != null ? mc.getCurrentServerEntry().address : null;
+            if (domainName != null && !domainName.isEmpty() && DOMAIN_LETTER_PATTERN.matcher(domainName).find()) {
+               int colonIndex = domainName.lastIndexOf(58);
+               resolvedIp = colonIndex > 0 ? domainName.substring(0, colonIndex) : domainName;
+            } else if (mc.getNetworkHandler() != null && mc.getNetworkHandler().getConnection() != null) {
+               SocketAddress address = mc.getNetworkHandler().getConnection().getAddress();
+               if (address != null) {
+                  String addr = address.toString();
+                  if (addr.startsWith("/")) {
+                     addr = addr.substring(1);
+                  }
+                  int colonIndex = addr.lastIndexOf(58);
+                  resolvedIp = colonIndex > 0 ? addr.substring(0, colonIndex) : addr;
                }
             }
+            if (resolvedIp != null) {
+               ip = isLocalAddress(resolvedIp) ? "Local Server" : resolvedIp;
+            }
          }
-
-         if (resolvedIp != null) {
-            ip = isLocalAddress(resolvedIp) ? "Local Server" : resolvedIp;
+         cachedIp = ip;
+         String ping = "0ms";
+         if (mc.getNetworkHandler() != null && mc.player != null) {
+            PlayerListEntry playerListEntry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+            if (playerListEntry != null) {
+               ping = playerListEntry.getLatency() + "ms";
+            }
          }
+         cachedPing = ping;
       }
-
-      String ping = "0ms";
-      if (mc.getNetworkHandler() != null && mc.player != null) {
-         PlayerListEntry playerListEntry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-         if (playerListEntry != null) {
-            ping = playerListEntry.getLatency() + "ms";
-         }
-      }
+      String ip = cachedIp;
+      String ping = cachedPing;
 
       String ipMain = ip;
       String ipSuffix = "";
@@ -156,7 +155,10 @@ public class WaterMark {
          measuredPingWidth = r2.measureText(FontRegistry.INTER_SEMIBOLD, pingValue, 28.0F).width;
       }
       float pingValueWidth = measuredPingWidth;
-      float pingMsWidth = r2.measureText(FontRegistry.INTER_SEMIBOLD, "ms", 28.0F).width;
+      if (pingLabelWidth < 0.0F) {
+         pingLabelWidth = r2.measureText(FontRegistry.INTER_SEMIBOLD, "ms", 28.0F).width;
+      }
+      float pingMsWidth = pingLabelWidth;
       float pingW = pingValueWidth + pingMsWidth + 42.0F;
       float row1Width = 103.5F + (width + fps + time - 55.0F);
       float row2Width = ipServer + pingW;
@@ -168,7 +170,9 @@ public class WaterMark {
       float y = dragSession.positionY();
       Color mainColorGlow = Renderer2D.ColorUtil.getColor(Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1), 50));
       Hud.drawClientRect(r2, x, y, 94.54F, 40.64F, 13.0F, 1.0F, 1.0F);
-      r2.shadow(x + 23.27F, y + 20.0F, 0.1F, 0.1F, 8.0F, 10.0F, 0.1F, mainColorGlow.getRGB());
+      if (Optimizer.shouldRenderHudShadow()) {
+         r2.shadow(x + 23.27F, y + 20.0F, 0.1F, 0.1F, 8.0F, 10.0F, 0.1F, mainColorGlow.getRGB());
+      }
       r2.circle(x + 23.27F, y + 20.0F, 10.0F, 0.0F, 1.0F, Renderer2D.ColorUtil.getMainColor(1, 1));
       r2.circle(x + 23.27F, y + 20.0F, 6.5F, 0.0F, 1.0F, Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getBackGroundColor(1, 1), 180));
       r2.text(FontRegistry.INTER_SEMIBOLD, x + 42.0F, y + 25.5F, 30.0F, "Zero", Renderer2D.ColorUtil.getTextColor(1, 1));

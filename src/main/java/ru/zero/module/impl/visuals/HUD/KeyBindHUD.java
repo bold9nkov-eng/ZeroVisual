@@ -27,6 +27,8 @@ public class KeyBindHUD {
    public static MinecraftClient mc = MinecraftClient.getInstance();
    private static final List<Module> bindings = new ArrayList<>();
    private static final Map<Module, KeyBindCache> bindCache = new HashMap<>();
+   private static final Comparator<Module> MODULE_ORDER = Comparator.comparing(module -> module.name);
+   private static float cachedHeaderWidth = -1.0F;
    private static final Animation widthAnimation = new Animation();
    private static final Animation heightAnimation = new Animation();
    public static Animation anim2 = new Animation();
@@ -62,13 +64,16 @@ public class KeyBindHUD {
    }
 
    private static void sortModules() {
-      bindings.clear();
+      boolean changed = bindings.removeIf(module -> !shouldDisplay(module));
       for (Module module : Zero.get.manager.getModules()) {
-         if (shouldDisplay(module)) {
+         if (shouldDisplay(module) && !bindings.contains(module)) {
             bindings.add(module);
+            changed = true;
          }
       }
-      bindings.sort(Comparator.comparing(module -> module.name));
+      if (changed) {
+         bindings.sort(MODULE_ORDER);
+      }
    }
 
    public static void keybind(Renderer2D r2) {
@@ -80,7 +85,10 @@ public class KeyBindHUD {
       anim2.update();
       boolean expand = !bindings.isEmpty();
       String headerName = "Binds";
-      float headerTextWidth = r2.measureText(FontRegistry.INTER_MEDIUM, headerName, 20.0F).width;
+      if (cachedHeaderWidth < 0.0F) {
+         cachedHeaderWidth = r2.measureText(FontRegistry.INTER_MEDIUM, headerName, 20.0F).width;
+      }
+      float headerTextWidth = cachedHeaderWidth;
       float minWidth = 34.0F + headerTextWidth;
       float calculatedWidth = minWidth;
       if (expand) {

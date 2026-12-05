@@ -34,6 +34,7 @@ import ru.zero.util.render.core.Renderer2DAdapter;
 import ru.zero.util.render.text.FontRegistry;
 import ru.zero.ui.draggable.DraggableManager;
 import ru.zero.ui.gui.GuiScreen;
+import ru.zero.ui.gui.GuiClient;
 
 @IModule(
    name = "Hud",
@@ -95,6 +96,11 @@ public class Hud extends Module {
 
     @EventInit
     public void onRender(EventScreen e) {
+       // The ClickGUI covers the game HUD with its own full-screen overlay.
+       // Avoid rebuilding every HUD widget underneath it while the menu is open.
+       if (mc.currentScreen instanceof GuiClient) {
+          return;
+       }
        if (mc.player != null && mc.world != null && !mc.options.hudHidden) {
          Renderer2D r2 = e.renderer();
          if (r2 != null) {

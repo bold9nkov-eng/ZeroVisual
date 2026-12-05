@@ -39,6 +39,7 @@ public class InformationHUD {
    private static float cachedYWidth;
    private static float cachedZWidth;
    private static float cachedBpsWidth = -1.0F;
+   private static int measuredBpsRounded = Integer.MIN_VALUE;
 
    public static void information(Renderer2D r2) {
       Hud.animC.update();
@@ -105,7 +106,8 @@ public class InformationHUD {
          cachedBpsValue = String.format("%.1f", bps);
       }
       String bpsValue = cachedBpsValue;
-      if (bpsRounded != lastBpsRounded || cachedBpsWidth < 0.0F) {
+      if (bpsRounded != measuredBpsRounded || cachedBpsWidth < 0.0F) {
+         measuredBpsRounded = bpsRounded;
          cachedBpsWidth = r2.measureText(FontRegistry.INTER_MEDIUM, bpsValue, 28.0F).width;
       }
       float bpsWidth = cachedBpsWidth + labelBsWidth;

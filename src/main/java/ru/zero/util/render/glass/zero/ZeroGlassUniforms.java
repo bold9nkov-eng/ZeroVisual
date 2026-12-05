@@ -45,6 +45,8 @@ public final class ZeroGlassUniforms {
    private final double[] mouseBufY = new double[1];
    private final org.joml.Vector4f reusableMouseVec = new org.joml.Vector4f();
    private final org.joml.Vector3f reusableBgVec = new org.joml.Vector3f(0.55F, -0.45F, 0.0F);
+   private long lastCustomUniformUploadNanos = 0L;
+   private static final long CUSTOM_UNIFORM_INTERVAL_NANOS = 16_666_667L;
 
    private ZeroGlassUniforms() {
       Std140SizeCalculator calc = new Std140SizeCalculator();
@@ -151,47 +153,52 @@ public final class ZeroGlassUniforms {
          this.lastSamplerH = outHeight;
       }
 
-      GLFW.glfwGetCursorPos(client.getWindow().getHandle(), this.mouseBufX, this.mouseBufY);
       float scale = (float)client.getWindow().getScaleFactor();
-      int framebufferHeight = client.getFramebuffer().textureHeight;
-      GpuBuffer.MappedView map = RenderSystem.getDevice().createCommandEncoder().mapBuffer(this.customUniforms, false, true);
-
-      try {
-         Std140Builder builder = Std140Builder.intoBuffer(map.data());
-         builder.putFloat((float)GLFW.glfwGetTime());
-         builder.align(16);
-         float scaledMouseX = (float)(this.mouseBufX[0] * (double)scale);
-         float scaledMouseY = (float)framebufferHeight - (float)(this.mouseBufY[0] * (double)scale);
-         this.reusableMouseVec.set(scaledMouseX, scaledMouseY, 0.0F, 0.0F);
-         builder.putVec4(this.reusableMouseVec);
-         builder.putFloat(this.screenWantsBlur ? 1.0F : 0.0F);
-         builder.align(16);
-         builder.putVec3(this.reusableBgVec);
-         builder.align(16);
-         builder.putVec4(1.0F, 1.0F, 1.0F, 0.08F);
-         builder.putFloat(0.75F);
-         builder.putFloat(2.0F);
-         builder.putFloat(0.0F);
-         builder.putFloat(8.0F);
-         builder.putFloat(0.0F);
-         builder.putFloat(0.0F);
-         builder.putFloat(0.0F);
-         builder.putFloat(0.0F);
-         builder.putFloat((float)this.dtSeconds);
-      } catch (Throwable var16) {
-         if (map != null) {
-            try {
-               map.close();
-            } catch (Throwable var13) {
-               var16.addSuppressed(var13);
+      long nowNanos = System.nanoTime();
+      if (nowNanos - this.lastCustomUniformUploadNanos >= CUSTOM_UNIFORM_INTERVAL_NANOS) {
+         GLFW.glfwGetCursorPos(client.getWindow().getHandle(), this.mouseBufX, this.mouseBufY);
+         int framebufferHeight = client.getFramebuffer().textureHeight;
+         GpuBuffer.MappedView map = RenderSystem.getDevice().createCommandEncoder().mapBuffer(this.customUniforms, false, true);
+   
+         try {
+            Std140Builder builder = Std140Builder.intoBuffer(map.data());
+            builder.putFloat((float)GLFW.glfwGetTime());
+            builder.align(16);
+            float scaledMouseX = (float)(this.mouseBufX[0] * (double)scale);
+            float scaledMouseY = (float)framebufferHeight - (float)(this.mouseBufY[0] * (double)scale);
+            this.reusableMouseVec.set(scaledMouseX, scaledMouseY, 0.0F, 0.0F);
+            builder.putVec4(this.reusableMouseVec);
+            builder.putFloat(this.screenWantsBlur ? 1.0F : 0.0F);
+            builder.align(16);
+            builder.putVec3(this.reusableBgVec);
+            builder.align(16);
+            builder.putVec4(1.0F, 1.0F, 1.0F, 0.08F);
+            builder.putFloat(0.75F);
+            builder.putFloat(2.0F);
+            builder.putFloat(0.0F);
+            builder.putFloat(8.0F);
+            builder.putFloat(0.0F);
+            builder.putFloat(0.0F);
+            builder.putFloat(0.0F);
+            builder.putFloat(0.0F);
+            builder.putFloat((float)this.dtSeconds);
+         } catch (Throwable var16) {
+            if (map != null) {
+               try {
+                  map.close();
+               } catch (Throwable var13) {
+                  var16.addSuppressed(var13);
+               }
             }
+   
+            throw var16;
          }
-
-         throw var16;
-      }
-
-      if (map != null) {
-         map.close();
+   
+         if (map != null) {
+            map.close();
+         }
+   
+            this.lastCustomUniformUploadNanos = nowNanos;
       }
 
       if (scale != this.lastBgScale) {

@@ -47,8 +47,10 @@ public final class LiquidGlassRenderer {
             return style.blurRadius(18).refThickness(16.0F).refFactor(1.35F)
                   .refDispersion(5.0F).refFresnelFactor(15.0F).opacity(opacityValue);
          }
-         return style.blurRadius(24).refThickness(20.0F).refFactor(1.4F)
-               .refDispersion(7.0F).refFresnelFactor(20.0F).noShadow().opacity(opacityValue);
+         // HUD glass is drawn for several widgets every frame. Keep the
+         // refraction look, but use a much cheaper blur/refraction profile.
+         return style.blurRadius(8).refThickness(8.0F).refFactor(1.1F)
+               .refDispersion(2.0F).refFresnelFactor(10.0F).noShadow().opacity(opacityValue);
       });
    }
 

@@ -21,7 +21,7 @@ public class ArrayListHUD {
    private static final Map<Module, CachedText> TEXT_CACHE = new IdentityHashMap<>();
 
    private static CachedText cachedText(Module module, Renderer2D renderer) {
-      String name = module.name;
+      String name = module.getDisplayName();
       CachedText cached = TEXT_CACHE.get(module);
       if (cached == null || !cached.name.equals(name)) {
          float width = renderer.measureText(FontRegistry.INTER_MEDIUM, name, 32.0F).width;
@@ -67,12 +67,9 @@ public class ArrayListHUD {
          ScaleUtil.scale_post(r2);
       } else {
          ScaleUtil.scale_pre(r2);
-         modules.sort(
-            (f1, f2) -> r2.measureText(FontRegistry.INTER_MEDIUM, f1.getDisplayName(), 32.0F).width
-                  > r2.measureText(FontRegistry.INTER_MEDIUM, f2.getDisplayName(), 32.0F).width
-               ? -1
-               : 1
-         );
+         // Widths are cached per module/name. Measuring both strings inside
+         // the comparator caused dozens of font-layout calls every frame.
+         modules.sort((f1, f2) -> Float.compare(cachedText(f2, r2).width, cachedText(f1, r2).width));
          int count = 0;
          int x = 10;
          int y = 120;

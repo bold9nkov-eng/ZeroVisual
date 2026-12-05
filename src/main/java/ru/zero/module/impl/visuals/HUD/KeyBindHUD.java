@@ -137,16 +137,18 @@ public class KeyBindHUD {
           HudEditor.registerRect(x, y, animatedWidth, animatedHeight);
           Hud.drawClientRect(r2, x, y, animatedWidth, animatedHeight, 13.0F, 1.0F * anim2.get(), 1.0F);
           r2.text(FontRegistry.ICONS, x + 12.0F, y + 22.5F, 26.0F, "x", ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1), anim2.get()));
-         r2.shadow(
-            x + 17.0F,
-            y + 16.0F,
-            0.3F,
-            0.3F,
-            9.0F,
-            6.5F,
-            0.5F,
-            Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1), (int)(75.0F * anim2.get()))
-         );
+         if (ru.zero.module.impl.utils.Optimizer.shouldRenderHudShadow()) {
+            r2.shadow(
+               x + 17.0F,
+               y + 16.0F,
+               0.3F,
+               0.3F,
+               9.0F,
+               6.5F,
+               0.5F,
+               Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1), (int)(75.0F * anim2.get()))
+            );
+         }
          r2.rect(x + 32.0F, y + 11.5F, 2.0F, 10.0F, Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1), (int)(51.0F * anim2.get())));
          r2.text(FontRegistry.INTER_MEDIUM, x + 42.0F, y + 20.5F, 20.0F, "Binds", ColorUtil.replAlpha(Renderer2D.ColorUtil.getTextColor(1, 1), anim2.get()));
          r2.rect(x, y + 30.0F, animatedWidth, 1.0F, Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1), (int)(25.0F * anim2.get())));

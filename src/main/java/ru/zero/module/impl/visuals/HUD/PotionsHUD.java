@@ -188,7 +188,7 @@ public class PotionsHUD {
                         float gradientWidth = currentAnimatedWidth - 1.0F;
                         float targetLineX = x + gradientWidth + x3;
                         float currentLineX = animatedLineX.getOrDefault(effectType, targetLineX);
-                        currentLineX = AnimationMath.animation(currentLineX, targetLineX, getAdjustedAnimationSpeed());
+                        currentLineX = AnimationMath.animation(currentLineX, targetLineX, animationSpeed);
                         animatedLineX.put(effectType, currentLineX);
                         r2.horizontalGradient(x, currentAnimatedY, gradientWidth, 30.0F, 3.0F, 0.0F, 0.0F, 3.0F, color,
                               color2);

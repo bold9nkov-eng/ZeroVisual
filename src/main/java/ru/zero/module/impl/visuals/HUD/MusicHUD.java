@@ -123,6 +123,9 @@ public final class MusicHUD {
    }
 
    public static void setLyricsEnabled(boolean enabled) {
+      if (lyricsEnabled == enabled) {
+         return;
+      }
       lyricsEnabled = enabled;
       if (!enabled) {
          resetLyrics();

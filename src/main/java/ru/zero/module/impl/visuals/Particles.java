@@ -276,8 +276,7 @@ public class Particles extends Module {
             int alpha = (int) (animValue * 255.0F);
             if (alpha > 0) {
                int color = ColorUtil.replAlpha(particle.color(), alpha);
-               Vec3d v = particle.position();
-               this.renderParticle(matrix, immediate, particle, (float) v.x, (float) v.y, (float) v.z, particle.size,
+               this.renderParticle(matrix, immediate, particle, (float) particle.x(), (float) particle.y(), (float) particle.z(), particle.size,
                      color, alpha);
             }
          }
@@ -359,10 +358,13 @@ public class Particles extends Module {
 
    @Environment(EnvType.CLIENT)
    public static class Particle {
-      private Box box;
       private final Particles.ParticleType type;
-      private Vec3d position;
-      private Vec3d velocity;
+      private double x;
+      private double y;
+      private double z;
+      private double velocityX;
+      private double velocityY;
+      private double velocityZ;
       private final int index;
       private final int rotate;
       private final int color;
@@ -374,13 +376,13 @@ public class Particles extends Module {
 
       public Particle(Particles.ParticleType type, Vec3d position, Vec3d velocity, int index, int rotate, int color,
             float size, double speedMultiplier) {
-         double halfSize = size / 2.0;
-         this.box = new Box(
-               new Vec3d(position.x - halfSize, position.y - halfSize, position.z - halfSize),
-               new Vec3d(position.x + halfSize, position.y + halfSize, position.z + halfSize));
          this.type = type;
-         this.position = position;
-         this.velocity = velocity.multiply(0.05);
+         this.x = position.x;
+         this.y = position.y;
+         this.z = position.z;
+         this.velocityX = velocity.x * BASE_VELOCITY;
+         this.velocityY = velocity.y * BASE_VELOCITY;
+         this.velocityZ = velocity.z * BASE_VELOCITY;
          this.index = index;
          this.rotate = rotate;
          this.color = color;
@@ -391,92 +393,70 @@ public class Particles extends Module {
 
       public void update(boolean physic, double deltaTime) {
          if (physic && Module.mc.world != null) {
-            double velMagSq = this.velocity.x * this.velocity.x
-                  + this.velocity.y * this.velocity.y
-                  + this.velocity.z * this.velocity.z;
+            double velMagSq = this.velocityX * this.velocityX
+                  + this.velocityY * this.velocityY
+                  + this.velocityZ * this.velocityZ;
             if (velMagSq > 1.0E-4) {
-               if (PlayerUtil.isBlockSolid(this.position.x, this.position.y, this.position.z + this.velocity.z)) {
-                  this.velocity = new Vec3d(this.velocity.x * 1.35F, this.velocity.y * 1.35F, this.velocity.z * -1.1);
+               if (PlayerUtil.isBlockSolid(this.x, this.y, this.z + this.velocityZ)) {
+                  this.velocityX *= 1.35F;
+                  this.velocityY *= 1.35F;
+                  this.velocityZ *= -1.1;
                }
 
-               if (PlayerUtil.isBlockSolid(this.position.x, this.position.y + this.velocity.y, this.position.z)) {
-                  this.velocity = new Vec3d(this.velocity.x * 1.35F, this.velocity.y * -1.1, this.velocity.z * 1.35F);
+               if (PlayerUtil.isBlockSolid(this.x, this.y + this.velocityY, this.z)) {
+                  this.velocityX *= 1.35F;
+                  this.velocityY *= -1.1;
+                  this.velocityZ *= 1.35F;
                }
 
-               if (PlayerUtil.isBlockSolid(this.position.x + this.velocity.x, this.position.y, this.position.z)) {
-                  this.velocity = new Vec3d(this.velocity.x * -1.1, this.velocity.y * 1.35F, this.velocity.z * 1.35F);
+               if (PlayerUtil.isBlockSolid(this.x + this.velocityX, this.y, this.z)) {
+                  this.velocityX *= -1.1;
+                  this.velocityY *= 1.35F;
+                  this.velocityZ *= 1.35F;
                }
             }
 
             double friction = Math.pow(0.999, deltaTime * 60.0);
-            this.velocity = this.velocity.multiply(friction).subtract(0.0, 2.0E-5, 0.0);
+            this.velocityX *= friction;
+            this.velocityY = this.velocityY * friction - 2.0E-5;
+            this.velocityZ *= friction;
          }
 
          double deltaMultiplier = deltaTime * 60.0 * this.speedMultiplier;
-         this.position = new Vec3d(
-               this.position.x + this.velocity.x * deltaMultiplier,
-               this.position.y + this.velocity.y * deltaMultiplier,
-               this.position.z + this.velocity.z * deltaMultiplier);
-         double halfSize = this.size / 2.0;
-         this.box = new Box(
-               new Vec3d(this.position.x - halfSize, this.position.y - halfSize, this.position.z - halfSize),
-               new Vec3d(this.position.x + halfSize, this.position.y + halfSize, this.position.z + halfSize));
+         this.x += this.velocityX * deltaMultiplier;
+         this.y += this.velocityY * deltaMultiplier;
+         this.z += this.velocityZ * deltaMultiplier;
       }
 
-      @Generated
       public Box box() {
-         return this.box;
+         double halfSize = this.size / 2.0;
+         return new Box(this.x - halfSize, this.y - halfSize, this.z - halfSize,
+               this.x + halfSize, this.y + halfSize, this.z + halfSize);
       }
 
-      @Generated
       public Particles.ParticleType type() {
          return this.type;
       }
 
-      @Generated
       public Vec3d position() {
-         return this.position;
+         return new Vec3d(this.x, this.y, this.z);
       }
 
-      @Generated
       public Vec3d velocity() {
-         return this.velocity;
+         return new Vec3d(this.velocityX, this.velocityY, this.velocityZ);
       }
 
-      @Generated
-      public int index() {
-         return this.index;
-      }
+      public double x() { return this.x; }
+      public double y() { return this.y; }
+      public double z() { return this.z; }
 
-      @Generated
-      public int rotate() {
-         return this.rotate;
-      }
-
-      @Generated
-      public int color() {
-         return this.color;
-      }
-
-      @Generated
-      public float size() {
-         return this.size;
-      }
-
-      @Generated
-      public double speedMultiplier() {
-         return this.speedMultiplier;
-      }
-
-      @Generated
-      public StopWatch time() {
-         return this.time;
-      }
-
-      @Generated
-      public Animation animation() {
-         return this.animation;
-      }
+      public int index() { return this.index; }
+      public int rotate() { return this.rotate; }
+      public int color() { return this.color; }
+      public float size() { return this.size; }
+      public double speedMultiplier() { return this.speedMultiplier; }
+      public StopWatch time() { return this.time; }
+      public Animation animation() { return this.animation; }
    }
 
    @Environment(EnvType.CLIENT)

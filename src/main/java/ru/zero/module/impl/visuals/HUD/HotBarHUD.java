@@ -48,7 +48,17 @@ public class HotBarHUD {
    private static final Identifier AIR_TEXTURE = Identifier.ofVanilla("hud/air");
    private static final Identifier AIR_BURSTING_TEXTURE = Identifier.ofVanilla("hud/air_bursting");
    private static final Identifier AIR_EMPTY_TEXTURE = Identifier.ofVanilla("hud/air_empty");
-   private static final List<HotBarHUD.PendingItemRender> pendingItems = new ArrayList<>();
+   private static final List<HotBarHUD.PendingItemRender> pendingItems = new ArrayList<>(10);
+   private static int pendingItemCount = 0;
+
+   private static void queuePendingItem(ItemStack stack, float x, float y, int seed, float scale) {
+      if (pendingItemCount == pendingItems.size()) {
+         pendingItems.add(new HotBarHUD.PendingItemRender(stack, x, y, seed, scale));
+      } else {
+         pendingItems.get(pendingItemCount).set(stack, x, y, seed, scale);
+      }
+      pendingItemCount++;
+   }
 
    public static void tick() {
       long currentTime = System.currentTimeMillis();
@@ -60,6 +70,7 @@ public class HotBarHUD {
 
    public static void hotbar(Renderer2D r2, DrawContext drawContext) {
       if (mc.player != null && mc.world != null) {
+         pendingItemCount = 0;
           float hotbarWidth = 463.5F;
           float hotbarHeight = 51.5F;
          float screenWidth = mc.getWindow().getWidth();
@@ -113,7 +124,7 @@ public class HotBarHUD {
                float itemRenderSize = 16.0F * itemScale;
                float itemX = (slotCenterX - itemRenderSize / 2.0F) / guiScale;
                float itemY = (y + hotbarHeight / 2.0F - itemRenderSize / 2.0F) / guiScale;
-               pendingItems.add(new HotBarHUD.PendingItemRender(stack, itemX - 3.5F, itemY - 3.5F, i, itemScale));
+               queuePendingItem(stack, itemX - 3.5F, itemY - 3.5F, i, itemScale);
             }
 
             offset += 51.5F;
@@ -365,24 +376,22 @@ public class HotBarHUD {
             float itemRenderSize = 16.0F * itemScale;
             float itemX = (offhandSlotX + (slotSize - itemRenderSize) / 2.0F) / guiScale;
             float itemY = (hotbarY + (slotSize - itemRenderSize) / 2.0F) / guiScale;
-            pendingItems.add(new HotBarHUD.PendingItemRender(offhandStack, itemX + 4.0F - 8.5F, itemY - 3.5F, 999, itemScale));
+            queuePendingItem(offhandStack, itemX + 4.0F - 8.5F, itemY - 3.5F, 999, itemScale);
          }
       }
    }
 
    public static void renderPendingItems(DrawContext drawContext) {
-      if (!pendingItems.isEmpty()) {
-         for (HotBarHUD.PendingItemRender item : pendingItems) {
-            drawContext.getMatrices().pushMatrix();
-            drawContext.getMatrices().translate(item.x, item.y);
-            drawContext.getMatrices().scale(item.scale, item.scale);
-            drawContext.drawItem(item.stack, 0, 0, item.seed);
-            drawContext.drawStackOverlay(mc.textRenderer, item.stack, 0, 0);
-            drawContext.getMatrices().popMatrix();
-         }
-
-         pendingItems.clear();
+      for (int i = 0; i < pendingItemCount; i++) {
+         HotBarHUD.PendingItemRender item = pendingItems.get(i);
+         drawContext.getMatrices().pushMatrix();
+         drawContext.getMatrices().translate(item.x, item.y);
+         drawContext.getMatrices().scale(item.scale, item.scale);
+         drawContext.drawItem(item.stack, 0, 0, item.seed);
+         drawContext.drawStackOverlay(mc.textRenderer, item.stack, 0, 0);
+         drawContext.getMatrices().popMatrix();
       }
+      pendingItemCount = 0;
    }
 
    @Environment(EnvType.CLIENT)
@@ -511,6 +520,10 @@ public class HotBarHUD {
       float scale;
 
       PendingItemRender(ItemStack stack, float x, float y, int seed, float scale) {
+         set(stack, x, y, seed, scale);
+      }
+
+      void set(ItemStack stack, float x, float y, int seed, float scale) {
          this.stack = stack;
          this.x = x;
          this.y = y;

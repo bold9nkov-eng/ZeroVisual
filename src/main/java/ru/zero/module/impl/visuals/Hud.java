@@ -337,7 +337,7 @@ public class Hud extends Module {
 
           boolean blurEnabled = blur.get() && !ru.zero.compat.LunarCompat.isLunarClient();
           if (blurEnabled) {
-             float blurRadius = Optimizer.optimizeHudBlur(23.0F);
+             float blurRadius = Optimizer.optimizeHudBlur(8.0F);
              if (alpha < 0.12F) {
                 blurRadius = Math.min(blurRadius, 8.0F);
              }

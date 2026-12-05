@@ -18,6 +18,8 @@ tasks.named('validateAccessWidener') {
     enabled = false
 }
 
+def recoveredClassesJar = file("libs/zero-recovered-classes.jar")
+
 repositories {
     mavenLocal()
     maven { url = uri("repo") } // локальный репозиторий проекта
@@ -34,6 +36,7 @@ dependencies {
 
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    compileOnly files(recoveredClassesJar)
     compileOnly "org.projectlombok:lombok:1.18.42"
     annotationProcessor "org.projectlombok:lombok:1.18.42"
 
@@ -104,6 +107,9 @@ java {
 }
 
 jar {
+    if (recoveredClassesJar.exists()) {
+        from(zipTree(recoveredClassesJar))
+    }
     from("LICENSE") {
         rename { "${it}_${project.base.archivesName.get()}"}
     }

@@ -44,7 +44,16 @@ public class TargetHUD {
    private static float animatedAbsorptionWidth = 0.0F;
    private static float animatedEntityHealthWidth = 0.0F;
    public static Animation openAnimation = new Animation();
-   private static final List<TargetHUD.PendingItemRender> pendingItems = new ArrayList<>();
+   private static final List<TargetHUD.PendingItemRender> pendingItems = new ArrayList<>(4);
+   private static final EquipmentSlot[] ARMOR_SLOTS = {
+      EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+   };
+   private static final int ABSORPTION_COLOR = ABSORPTION_COLOR;
+   private static int cachedTargetId = Integer.MIN_VALUE;
+   private static String cachedTargetName = "";
+   private static float cachedTargetNameWidth;
+   private static int cachedHealthTenths = Integer.MIN_VALUE;
+   private static String cachedHealthText = "";
    private static float lastScale = 1.0F;
    private static float lastOriginX = 0.0F;
    private static float lastOriginY = 0.0F;
@@ -73,9 +82,8 @@ public class TargetHUD {
       } else {
          float nameWidth = 0.0F;
          if (currentTarget != null) {
-            String name = currentTarget instanceof CreeperEntity ? Lang.t("Грустный крипер")
-                  : currentTarget.getName().getString();
-            nameWidth = r2.measureText(FontRegistry.INTER_MEDIUM, name, 28.0F).width;
+            getCachedTargetName(currentTarget, r2);
+            nameWidth = cachedTargetNameWidth;
          }
 
          float width = Math.max(baseWidth, 74.0F + nameWidth + 20.0F);
@@ -107,6 +115,26 @@ public class TargetHUD {
       return CrosshairTargetUtil.getLivingCrosshairTarget();
    }
 
+   private static String getCachedTargetName(Entity entity, Renderer2D renderer) {
+      int entityId = entity.getId();
+      String name = entity instanceof CreeperEntity ? Lang.t("Грустный крипер") : entity.getName().getString();
+      if (cachedTargetId != entityId || !name.equals(cachedTargetName)) {
+         cachedTargetId = entityId;
+         cachedTargetName = name;
+         cachedTargetNameWidth = renderer.measureText(FontRegistry.INTER_MEDIUM, name, 28.0F).width;
+      }
+      return cachedTargetName;
+   }
+
+   private static String getCachedHealthText(float health) {
+      int tenths = Math.round(health * 10.0F);
+      if (tenths != cachedHealthTenths) {
+         cachedHealthTenths = tenths;
+         cachedHealthText = String.format(java.util.Locale.ROOT, "%.1f", tenths / 10.0F);
+      }
+      return cachedHealthText;
+   }
+
    private static void renderPlayer(Renderer2D r2, DrawContext drawContext, PlayerEntity targetPlayer, float x, float y,
          float width, float height, float alpha) {
       if (mc.getNetworkHandler() != null) {
@@ -125,11 +153,11 @@ public class TargetHUD {
       animatedAbsorptionWidth = AnimationMath.animation(animatedAbsorptionWidth,
             Math.min(abs / maxHP * barWidth, barWidth), 0.3F);
       r2.pushAlpha(alpha);
-      r2.text(FontRegistry.INTER_MEDIUM, x + 74.0F, y + 22.0F, 28.0F, targetPlayer.getName().getString(), -1);
-      String hpString = String.format("%.1f", hp + abs);
+      r2.text(FontRegistry.INTER_MEDIUM, x + 74.0F, y + 22.0F, 28.0F, getCachedTargetName(targetPlayer, r2), -1);
+      String hpString = getCachedHealthText(hp + abs);
       float hpTextX = x + 74.0F;
       r2.text(FontRegistry.INTER_MEDIUM, hpTextX, y + 40.0F, 24.0F, "HP - ", -1);
-      hpTextX += r2.measureText(FontRegistry.INTER_MEDIUM, "HP - ", 24.0F).width;
+      hpTextX += 35.0F;
       r2.text(FontRegistry.INTER_MEDIUM, hpTextX, y + 40.0F, 24.0F, hpString, Renderer2D.ColorUtil.getMainColor(1, 1));
       r2.rect(x + 74.0F, y + 48.0F, barWidth, 5.0F, 4.0F,
             Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1), 40));
@@ -147,16 +175,13 @@ public class TargetHUD {
          float armorX = x + width - 100.0F + armorAnim;
          float armorY = y - 35.0F - armorAnim;
          Hud.drawClientRect(r2, armorX, armorY, 100.0F, 26.0F, 8.0F, alpha, 1.0F);
-         EquipmentSlot[] slots = new EquipmentSlot[] { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
-               EquipmentSlot.FEET };
-
-         for (int i = 0; i < 4; i++) {
+         for (int i = 0; i < ARMOR_SLOTS.length; i++) {
             float slotX = armorX + 6.0F + i * 24.0F;
             float slotY = armorY + 5.0F;
             int slotCol = Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1),
                   (int) (40.0F * alpha));
             r2.rect(slotX, slotY, 17.0F, 17.0F, 3.0F, slotCol);
-            ItemStack stack = targetPlayer.getEquippedStack(slots[i]);
+            ItemStack stack = targetPlayer.getEquippedStack(ARMOR_SLOTS[i]);
             if (!stack.isEmpty()) {
                float guiScale = mc.getWindow().getScaleFactor();
                float rawX = (slotX + 4.5F) / guiScale;
@@ -180,7 +205,7 @@ public class TargetHUD {
        r2.pushAlpha(alpha);
        r2.text(FontRegistry.ICONS, x + 18.0F, y + 45.5F, 60.0F, "6",
              Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1), 100));
-      String name = entity instanceof CreeperEntity ? Lang.t("Грустный крипер") : entity.getName().getString();
+      String name = getCachedTargetName(entity, r2);
       r2.text(FontRegistry.INTER_MEDIUM, x + 74.0F, y + 22.0F, 28.0F, name, -1);
       float targetWidth = Math.min(entity.getHealth() / entity.getMaxHealth() * 105.0F, 105.0F);
       animatedEntityHealthWidth = AnimationMath.animation(animatedEntityHealthWidth, targetWidth, 0.3F);

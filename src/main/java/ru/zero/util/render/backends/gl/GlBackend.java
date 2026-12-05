@@ -509,11 +509,35 @@ public final class GlBackend implements RenderBackend {
    public int createMsdfTexture(int width, int height, ByteBuffer data) {
       if (width <= 0 || height <= 0) {
          throw new IllegalArgumentException("Invalid MSDF texture dimensions: " + width + "x" + height);
-      } else if (data == null) {
+      }
+      if (data == null) {
          throw new IllegalArgumentException("data");
-      } else {
-         int tex = GL11.glGenTextures();
-         GL11.glBindTexture(3553, tex);
+      }
+
+      long requiredBytes = (long) width * (long) height * 4L;
+      ByteBuffer pixels = data.duplicate();
+      if (!pixels.isDirect() || pixels.remaining() < requiredBytes) {
+         throw new IllegalArgumentException(
+               "Invalid MSDF pixel buffer: direct=" + pixels.isDirect()
+                     + ", remaining=" + pixels.remaining() + ", required=" + requiredBytes);
+      }
+
+      // Minecraft and other rendering mods may leave a pixel-unpack buffer or
+      // non-default unpack state bound. With a PBO bound, LWJGL's ByteBuffer
+      // overload can be interpreted against the wrong GL upload state.
+      final int previousActiveTexture = GL11.glGetInteger(34016);
+      final int previousTexture = GL11.glGetInteger(32873);
+      final int previousUnpackBuffer = GL11.glGetInteger(35055);
+      final int previousUnpackAlignment = GL11.glGetInteger(3317);
+      final int previousUnpackRowLength = GL11.glGetInteger(3314);
+      final int previousUnpackSkipRows = GL11.glGetInteger(3315);
+      final int previousUnpackSkipPixels = GL11.glGetInteger(3316);
+
+      int texture = GL11.glGenTextures();
+      boolean uploaded = false;
+      try {
+         GL15.glBindBuffer(35052, 0);
+         GL11.glBindTexture(3553, texture);
          GL11.glTexParameteri(3553, 10241, 9729);
          GL11.glTexParameteri(3553, 10240, 9729);
          GL12.glTexParameteri(3553, 33084, 0);
@@ -521,11 +545,24 @@ public final class GlBackend implements RenderBackend {
          GL11.glTexParameteri(3553, 10242, 33071);
          GL11.glTexParameteri(3553, 10243, 33071);
          GL11.glPixelStorei(3317, 1);
-         GL12.glPixelStorei(3314, 0);
-         data.rewind();
-         GL11.glTexImage2D(3553, 0, 32856, width, height, 0, 6408, 5121, data);
-         GL11.glBindTexture(3553, 0);
-         return tex;
+         GL11.glPixelStorei(3314, 0);
+         GL11.glPixelStorei(3315, 0);
+         GL11.glPixelStorei(3316, 0);
+         pixels.position(0);
+         GL11.glTexImage2D(3553, 0, 32856, width, height, 0, 6408, 5121, pixels);
+         uploaded = true;
+         return texture;
+      } finally {
+         GL11.glBindTexture(3553, previousTexture);
+         GL15.glBindBuffer(35052, previousUnpackBuffer);
+         GL11.glPixelStorei(3317, previousUnpackAlignment);
+         GL11.glPixelStorei(3314, previousUnpackRowLength);
+         GL11.glPixelStorei(3315, previousUnpackSkipRows);
+         GL11.glPixelStorei(3316, previousUnpackSkipPixels);
+         GL13.glActiveTexture(previousActiveTexture);
+         if (!uploaded) {
+            GL11.glDeleteTextures(texture);
+         }
       }
    }
 

@@ -1026,8 +1026,9 @@ matrices.pop();
             Vec3d cameraPos = mc.gameRenderer.getCamera().getCameraPos();
             float pitch = mc.gameRenderer.getCamera().getPitch();
             float yaw = mc.gameRenderer.getCamera().getYaw();
+            Vec3d interpolatedTargetPos = target.getLerpedPos(partialTicks);
             for (TargetESP.OldCubeParticle particle : this.oldCubeParticles) {
-               particle.update(partialTicks);
+               particle.update(interpolatedTargetPos);
                particle.render(matrices, immediate, color, glowCol, alphaPC, atts, partialTicks, cameraPos, pitch, yaw);
             }
          }
@@ -1135,16 +1136,15 @@ matrices.pop();
          return this.time;
       }
 
-      public void update(float partialTicks) {
+      public void update(Vec3d interpolatedTargetPos) {
          long currentTime = System.currentTimeMillis();
          long elapsed = currentTime - this.getTime();
          this.animation.setDirection(elapsed <= 800L ? Direction.FORWARDS : Direction.BACKWARDS);
          this.y = this.y + this.velocityY * (TargetESP.oldCubeDeltaTime * 60.0F);
-         if (this.entity != null) {
-            Vec3d lerpedPos = this.entity.getLerpedPos(partialTicks);
-            this.motionX = this.x + lerpedPos.x;
-            this.motionY = this.y + lerpedPos.y;
-            this.motionZ = this.z + lerpedPos.z;
+         if (interpolatedTargetPos != null) {
+            this.motionX = this.x + interpolatedTargetPos.x;
+            this.motionY = this.y + interpolatedTargetPos.y;
+            this.motionZ = this.z + interpolatedTargetPos.z;
          }
       }
 

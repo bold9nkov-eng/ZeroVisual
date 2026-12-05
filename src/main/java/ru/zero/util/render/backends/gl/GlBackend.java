@@ -506,23 +506,89 @@ public final class GlBackend implements RenderBackend {
    public int createMsdfTexture(int width, int height, ByteBuffer data) {
       if (width <= 0 || height <= 0) {
          throw new IllegalArgumentException("Invalid MSDF texture dimensions: " + width + "x" + height);
-      } else if (data == null) {
+      }
+      if (data == null) {
          throw new IllegalArgumentException("data");
-      } else {
-         int tex = GL11.glGenTextures();
-         GL11.glBindTexture(3553, tex);
+      }
+
+      int maxTextureSize = GL11.glGetInteger(3379);
+      if (width > maxTextureSize || height > maxTextureSize) {
+         throw new IllegalArgumentException(
+               "MSDF atlas exceeds GPU limit: " + width + "x" + height + " (max " + maxTextureSize + ")");
+      }
+
+      long requiredBytes = (long) width * (long) height * 4L;
+      if (requiredBytes <= 0L || requiredBytes > Integer.MAX_VALUE) {
+         throw new IllegalArgumentException("MSDF texture is too large: " + width + "x" + height);
+      }
+
+      ByteBuffer source = data.duplicate();
+      if (!source.isDirect() || source.remaining() < requiredBytes) {
+         throw new IllegalArgumentException(
+               "Invalid MSDF pixel buffer: direct=" + source.isDirect()
+                     + ", remaining=" + source.remaining() + ", required=" + requiredBytes);
+      }
+      source.limit(source.position() + (int) requiredBytes);
+
+      // Never pass STBImage-owned memory directly to the graphics driver.
+      // Copy into an LWJGL allocation whose lifetime is controlled here.
+      ByteBuffer uploadPixels = org.lwjgl.system.MemoryUtil.memAlloc((int) requiredBytes);
+      uploadPixels.put(source).flip();
+
+      final int previousActiveTexture = GL11.glGetInteger(34016);
+      final int previousTexture = GL11.glGetInteger(32873);
+      final int previousUnpackBuffer = GL11.glGetInteger(35055);
+      final int previousUnpackAlignment = GL11.glGetInteger(3317);
+      final int previousUnpackRowLength = GL11.glGetInteger(3314);
+      final int previousUnpackSkipRows = GL11.glGetInteger(3315);
+      final int previousUnpackSkipPixels = GL11.glGetInteger(3316);
+      final int previousUnpackSwapBytes = GL11.glGetInteger(3328);
+      final int previousUnpackLsbFirst = GL11.glGetInteger(3329);
+
+      int texture = 0;
+      boolean uploaded = false;
+      try {
+         texture = GL11.glGenTextures();
+         if (texture == 0) {
+            throw new IllegalStateException("OpenGL failed to allocate an MSDF texture");
+         }
+
+         GL15.glBindBuffer(35052, 0);
+         GL11.glBindTexture(3553, texture);
          GL11.glTexParameteri(3553, 10241, 9729);
          GL11.glTexParameteri(3553, 10240, 9729);
          GL12.glTexParameteri(3553, 33084, 0);
          GL12.glTexParameteri(3553, 33085, 0);
          GL11.glTexParameteri(3553, 10242, 33071);
          GL11.glTexParameteri(3553, 10243, 33071);
+
          GL11.glPixelStorei(3317, 1);
-         GL12.glPixelStorei(3314, 0);
-         data.rewind();
-         GL11.glTexImage2D(3553, 0, 32856, width, height, 0, 6408, 5121, data);
-         GL11.glBindTexture(3553, 0);
-         return tex;
+         GL11.glPixelStorei(3314, 0);
+         GL11.glPixelStorei(3315, 0);
+         GL11.glPixelStorei(3316, 0);
+         GL11.glPixelStorei(3328, 0);
+         GL11.glPixelStorei(3329, 0);
+
+         GL11.glTexImage2D(3553, 0, 32856, width, height, 0, 6408, 5121, uploadPixels);
+         uploaded = true;
+         return texture;
+      } finally {
+         try {
+            GL13.glActiveTexture(previousActiveTexture);
+            GL11.glBindTexture(3553, previousTexture);
+            GL15.glBindBuffer(35052, previousUnpackBuffer);
+            GL11.glPixelStorei(3317, previousUnpackAlignment);
+            GL11.glPixelStorei(3314, previousUnpackRowLength);
+            GL11.glPixelStorei(3315, previousUnpackSkipRows);
+            GL11.glPixelStorei(3316, previousUnpackSkipPixels);
+            GL11.glPixelStorei(3328, previousUnpackSwapBytes);
+            GL11.glPixelStorei(3329, previousUnpackLsbFirst);
+         } finally {
+            org.lwjgl.system.MemoryUtil.memFree(uploadPixels);
+            if (!uploaded && texture != 0) {
+               GL11.glDeleteTextures(texture);
+            }
+         }
       }
    }
 

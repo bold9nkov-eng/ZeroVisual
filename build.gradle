@@ -133,7 +133,11 @@ tasks.register('compileOptimizedOverlay', JavaCompile) {
         'src/main/java/ru/zero/module/impl/visuals/TargetESP.java',
         'src/main/java/ru/zero/util/render/backends/gl/GlBackend.java',
         'src/main/java/ru/zero/util/render/glass/LiquidGlassRenderer.java',
-        'src/main/java/ru/zero/util/render/glass/zero/ZeroGlassUniforms.java'
+        'src/main/java/ru/zero/util/render/glass/zero/ZeroGlassUniforms.java',
+        'src/main/java/ru/zero/util/render/glass/zero/ZeroGlassApi.java',
+        'src/main/java/ru/zero/util/render/glass/zero/ZeroGlassStyle.java',
+        'src/main/java/ru/zero/util/render/glass/zero/ZeroGlassElementRenderState.java',
+        'src/main/java/ru/zero/util/client/Lang.java'
     )
     classpath = sourceSets.main.compileClasspath + files(projectDir)
     destinationDirectory = layout.buildDirectory.dir('optimized-overlay')

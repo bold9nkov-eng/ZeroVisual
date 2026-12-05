@@ -151,8 +151,12 @@ final class MsdfFont {
 
                textureWidth = w.get(0);
                textureHeight = h.get(0);
-               textureId = backend.createMsdfTexture(textureWidth, textureHeight, image);
-               STBImage.stbi_image_free(image);
+               try {
+                  textureId = backend.createMsdfTexture(textureWidth, textureHeight, image);
+               } finally {
+                  // STB buffers must be released even when texture upload fails.
+                  STBImage.stbi_image_free(image);
+               }
             } catch (Throwable var34) {
                if (stack != null) {
                   try {

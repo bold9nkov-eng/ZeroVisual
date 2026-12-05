@@ -515,12 +515,22 @@ public final class GlBackend implements RenderBackend {
       }
 
       long requiredBytes = (long) width * (long) height * 4L;
+      if (requiredBytes > Integer.MAX_VALUE) {
+         throw new IllegalArgumentException("MSDF texture is too large: " + width + "x" + height);
+      }
       ByteBuffer pixels = data.duplicate();
       if (!pixels.isDirect() || pixels.remaining() < requiredBytes) {
          throw new IllegalArgumentException(
                "Invalid MSDF pixel buffer: direct=" + pixels.isDirect()
                      + ", remaining=" + pixels.remaining() + ", required=" + requiredBytes);
       }
+
+      // STB owns the decoded atlas buffer. Copy it into a fresh LWJGL allocation
+      // before handing memory to the NVIDIA driver: this avoids passing an STB
+      // allocator-owned address through the driver upload path.
+      ByteBuffer uploadPixels = org.lwjgl.system.MemoryUtil.memAlloc((int) requiredBytes);
+      pixels.limit(pixels.position() + (int) requiredBytes);
+      uploadPixels.put(pixels).flip();
 
       // Minecraft and other rendering mods may leave a pixel-unpack buffer or
       // non-default unpack state bound. With a PBO bound, LWJGL's ByteBuffer
@@ -553,10 +563,11 @@ public final class GlBackend implements RenderBackend {
          GL11.glPixelStorei(3328, 0);
          GL11.glPixelStorei(3329, 0);
          pixels.position(0);
-         GL11.glTexImage2D(3553, 0, 32856, width, height, 0, 6408, 5121, pixels);
+         GL11.glTexImage2D(3553, 0, 32856, width, height, 0, 6408, 5121, uploadPixels);
          uploaded = true;
          return texture;
       } finally {
+         org.lwjgl.system.MemoryUtil.memFree(uploadPixels);
          GL11.glBindTexture(3553, previousTexture);
          GL15.glBindBuffer(35052, previousUnpackBuffer);
          GL11.glPixelStorei(3317, previousUnpackAlignment);

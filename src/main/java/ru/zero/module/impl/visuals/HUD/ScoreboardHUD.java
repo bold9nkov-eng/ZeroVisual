@@ -3,6 +3,8 @@ package ru.zero.module.impl.visuals.HUD;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
@@ -38,6 +40,9 @@ public class ScoreboardHUD {
    private static final Animation openAnimation = new Animation();
    private static boolean lastVisible = false;
    private static final List<ScoreboardHUD.Entry> entryBuffer = new ArrayList<>();
+   private static final Map<String, Float> titleWidthCache = new HashMap<>();
+   private static final Map<String, Float> nameWidthCache = new HashMap<>();
+   private static final Map<String, Float> scoreWidthCache = new HashMap<>();
 
    private ScoreboardHUD() {
    }
@@ -98,14 +103,30 @@ public class ScoreboardHUD {
       renderPanel(r2, entries, title, alpha);
    }
 
+   private static float cachedWidth(Map<String, Float> cache, String text, Renderer2D renderer, boolean title, boolean score) {
+      Float width = cache.get(text);
+      if (width == null) {
+         width = title
+               ? FormattedText.measure(renderer, FontRegistry.INTER_SEMIBOLD, text, TITLE_SIZE)
+               : score
+                     ? renderer.measureText(FontRegistry.INTER_SEMIBOLD, text, FONT_SIZE).width
+                     : FormattedText.measure(renderer, FontRegistry.INTER_MEDIUM, text, FONT_SIZE);
+         if (cache.size() >= 256) {
+            cache.clear();
+         }
+         cache.put(text, width);
+      }
+      return width;
+   }
+
    private static void renderPanel(Renderer2D r2, List<ScoreboardHUD.Entry> entries, String title, float alpha) {
-      float titleWidth = FormattedText.measure(r2, FontRegistry.INTER_SEMIBOLD, title, TITLE_SIZE);
+      float titleWidth = cachedWidth(titleWidthCache, title, r2, true, false);
       float maxNameWidth = 0.0F;
       float maxScoreWidth = 0.0F;
 
       for (ScoreboardHUD.Entry e : entries) {
-         maxNameWidth = Math.max(maxNameWidth, FormattedText.measure(r2, FontRegistry.INTER_MEDIUM, e.name, FONT_SIZE));
-         maxScoreWidth = Math.max(maxScoreWidth, r2.measureText(FontRegistry.INTER_SEMIBOLD, e.scoreText, FONT_SIZE).width);
+         maxNameWidth = Math.max(maxNameWidth, cachedWidth(nameWidthCache, e.name, r2, false, false));
+         maxScoreWidth = Math.max(maxScoreWidth, cachedWidth(scoreWidthCache, e.scoreText, r2, false, true));
       }
 
       float contentWidth = Math.max(titleWidth, maxNameWidth + maxScoreWidth + 20.0F);

@@ -48,7 +48,8 @@ public class TargetHUD {
    private static final EquipmentSlot[] ARMOR_SLOTS = {
       EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
    };
-   private static final int ABSORPTION_COLOR = ABSORPTION_COLOR;
+   private static final int ABSORPTION_COLOR = 16767232;
+   private static float hpLabelWidth = -1.0F;
    private static int cachedTargetId = Integer.MIN_VALUE;
    private static String cachedTargetName = "";
    private static float cachedTargetNameWidth;
@@ -157,7 +158,10 @@ public class TargetHUD {
       String hpString = getCachedHealthText(hp + abs);
       float hpTextX = x + 74.0F;
       r2.text(FontRegistry.INTER_MEDIUM, hpTextX, y + 40.0F, 24.0F, "HP - ", -1);
-      hpTextX += 35.0F;
+      if (hpLabelWidth < 0.0F) {
+         hpLabelWidth = r2.measureText(FontRegistry.INTER_MEDIUM, "HP - ", 24.0F).width;
+      }
+      hpTextX += hpLabelWidth;
       r2.text(FontRegistry.INTER_MEDIUM, hpTextX, y + 40.0F, 24.0F, hpString, Renderer2D.ColorUtil.getMainColor(1, 1));
       r2.rect(x + 74.0F, y + 48.0F, barWidth, 5.0F, 4.0F,
             Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1), 40));

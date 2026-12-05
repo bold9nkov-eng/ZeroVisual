@@ -155,10 +155,11 @@ public final class ZeroGlassUniforms {
 
       float scale = (float)client.getWindow().getScaleFactor();
       long nowNanos = System.nanoTime();
+      GpuBuffer.MappedView map;
       if (nowNanos - this.lastCustomUniformUploadNanos >= CUSTOM_UNIFORM_INTERVAL_NANOS) {
          GLFW.glfwGetCursorPos(client.getWindow().getHandle(), this.mouseBufX, this.mouseBufY);
          int framebufferHeight = client.getFramebuffer().textureHeight;
-         GpuBuffer.MappedView map = RenderSystem.getDevice().createCommandEncoder().mapBuffer(this.customUniforms, false, true);
+         map = RenderSystem.getDevice().createCommandEncoder().mapBuffer(this.customUniforms, false, true);
    
          try {
             Std140Builder builder = Std140Builder.intoBuffer(map.data());

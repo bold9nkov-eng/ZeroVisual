@@ -88,6 +88,8 @@ public final class MusicHUD {
    // ---- media state ------------------------------------------------------
    private static boolean mediaPresent;
    private static String mediaLabel = "";
+   private static long lastMediaUpdateMillis = 0L;
+   private static final long MEDIA_UPDATE_INTERVAL_MS = 250L;
    private static boolean primed;
 
    private static boolean lyricsEnabled;
@@ -246,6 +248,11 @@ public final class MusicHUD {
    }
 
    private static void updateMedia() {
+      long now = System.currentTimeMillis();
+      if (lastMediaUpdateMillis != 0L && now - lastMediaUpdateMillis < MEDIA_UPDATE_INTERVAL_MS) {
+         return;
+      }
+      lastMediaUpdateMillis = now;
       if (!MediaNowPlaying.hasTrack()) {
          mediaPresent = false;
          mediaLabel = "";

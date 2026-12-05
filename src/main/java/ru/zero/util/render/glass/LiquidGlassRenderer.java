@@ -38,10 +38,10 @@ public final class LiquidGlassRenderer {
    private static final Map<Integer, ZeroGlassStyle> PANEL_GLASS_STYLES = new HashMap<>();
 
    private static ZeroGlassStyle cachedGlassStyle(float alpha, boolean panel) {
-      int opacity = Math.max(0, Math.min(255, Math.round(alpha * 255.0F)));
+      int opacity = Math.max(0, Math.min(64, Math.round(alpha * 64.0F)));
       Map<Integer, ZeroGlassStyle> cache = panel ? PANEL_GLASS_STYLES : HUD_GLASS_STYLES;
       return cache.computeIfAbsent(opacity, value -> {
-         float opacityValue = value / 255.0F;
+         float opacityValue = value / 64.0F;
          ZeroGlassStyle style = ZeroGlassStyle.create().tint(0x000000, 0.0F);
          if (panel) {
             return style.blurRadius(18).refThickness(16.0F).refFactor(1.35F)

@@ -2,12 +2,12 @@ package ru.zero.module.impl.visuals.HUD;
 
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.texture.MissingSprite;
@@ -39,11 +39,26 @@ public class PotionsHUD {
    private static final Map<RegistryEntry<StatusEffect>, StatusEffectInstance> cachedEffects = new HashMap<>();
    private static final Map<RegistryEntry<StatusEffect>, String> cachedEffectText = new HashMap<>();
    private static final Map<RegistryEntry<StatusEffect>, Integer> cachedEffectAmplifier = new HashMap<>();
+   private static final Map<RegistryEntry<StatusEffect>, Float> cachedEffectWidths = new HashMap<>();
+   private static final Map<RegistryEntry<StatusEffect>, Identifier> cachedEffectTextures = new HashMap<>();
+   private static final Set<RegistryEntry<StatusEffect>> activeEffectsBuffer = new HashSet<>();
+   private static final Set<RegistryEntry<StatusEffect>> activeFiniteTypesBuffer = new HashSet<>();
+   private static final List<RegistryEntry<StatusEffect>> sortedEffectsBuffer = new ArrayList<>();
+   private static final Comparator<RegistryEntry<StatusEffect>> EFFECT_ORDER =
+         (a, b) -> Boolean.compare(!activeEffectsBuffer.contains(a), !activeEffectsBuffer.contains(b));
    private static final int HARMFUL_TEXT_COLOR = new Color(16734547).getRGB();
 
-   private static float getAdjustedAnimationSpeed() {
-      float hudScale = HudEditor.getScale("potions");
+   private static float getAdjustedAnimationSpeed(float hudScale) {
       return 0.1F * Math.min(1.0F, 1.0F / hudScale);
+   }
+
+   private static float getEffectTextWidth(RegistryEntry<StatusEffect> effectType, String text, Renderer2D renderer) {
+      Float cached = cachedEffectWidths.get(effectType);
+      if (cached == null) {
+         cached = renderer.measureText(FontRegistry.INTER_MEDIUM, text, 20.0F).width;
+         cachedEffectWidths.put(effectType, cached);
+      }
+      return cached;
    }
 
    private static String getEffectText(RegistryEntry<StatusEffect> effectType, StatusEffectInstance effect) {
@@ -63,16 +78,14 @@ public class PotionsHUD {
    public static void potions(Renderer2D r2, DrawContext drawContext) {
       if (mc.player != null) {
          float hudScale = HudEditor.getScale("potions");
-         Set<RegistryEntry<StatusEffect>> activeEffects = mc.player
-               .getStatusEffects()
-               .stream()
-               .<RegistryEntry<StatusEffect>>map(StatusEffectInstance::getEffectType)
-               .collect(Collectors.toSet());
-
-         Set<RegistryEntry<StatusEffect>> activeFiniteTypes = new HashSet<>();
+         Set<RegistryEntry<StatusEffect>> activeEffects = activeEffectsBuffer;
+         Set<RegistryEntry<StatusEffect>> activeFiniteTypes = activeFiniteTypesBuffer;
+         activeEffects.clear();
+         activeFiniteTypes.clear();
          for (StatusEffectInstance effect : mc.player.getStatusEffects()) {
-            cachedEffects.put(effect.getEffectType(), effect);
             RegistryEntry<StatusEffect> effectType = effect.getEffectType();
+            activeEffects.add(effectType);
+            cachedEffects.put(effectType, effect);
             if (effect.getDuration() < StatusEffectInstance.INFINITE) {
                activeFiniteTypes.add(effectType);
             }
@@ -83,27 +96,22 @@ public class PotionsHUD {
             }
          }
 
-         animatedAlphas.forEach((effectTypex, anim) -> {
-            double targetValue = activeEffects.contains(effectTypex) ? 1.0 : 0.0;
-            anim.run(targetValue, 0.6, Easings.QUART_OUT, true);
+         for (Map.Entry<RegistryEntry<StatusEffect>, Animation2> entry : animatedAlphas.entrySet()) {
+            Animation2 anim = entry.getValue();
+            anim.run(activeEffects.contains(entry.getKey()) ? 1.0 : 0.0, 0.6, Easings.QUART_OUT, true);
             anim.update();
-         });
-         Set<RegistryEntry<StatusEffect>> effectsToRender = new HashSet<>(activeEffects);
-         animatedAlphas.forEach((effectTypex, anim) -> {
-            if (anim.get() > 0.01F) {
-               effectsToRender.add(effectTypex);
+         }
+         List<RegistryEntry<StatusEffect>> sortedEffects = sortedEffectsBuffer;
+         sortedEffects.clear();
+         sortedEffects.addAll(activeEffects);
+         for (Map.Entry<RegistryEntry<StatusEffect>, Animation2> entry : animatedAlphas.entrySet()) {
+            RegistryEntry<StatusEffect> type = entry.getKey();
+            if (entry.getValue().get() > 0.01F && !activeEffects.contains(type)) {
+               sortedEffects.add(type);
             }
-         });
-         List<RegistryEntry<StatusEffect>> sortedEffects = new ArrayList<>(effectsToRender);
-         sortedEffects.sort((a, b) -> {
-            boolean aActive = activeEffects.contains(a);
-            boolean bActive = activeEffects.contains(b);
-            if (aActive != bActive) {
-               return aActive ? -1 : 1;
-            } else {
-               return 0;
-            }
-         });
+         }
+         sortedEffects.sort(EFFECT_ORDER);
+         float animationSpeed = getAdjustedAnimationSpeed(hudScale);
          float preferredX = 20.0F;
          float preferredY = 474.0F;
          float measureOffset = 0.0F;
@@ -117,7 +125,7 @@ public class PotionsHUD {
                   float currentAlpha = alphaAnimMeasure.get();
                   if (currentAlpha > 0.01F) {
                      String text = getEffectText(effectType, effectMeasure);
-                     float textWidth = r2.measureText(FontRegistry.INTER_MEDIUM, text, 20.0F).width;
+                     float textWidth = getEffectTextWidth(effectType, text, r2);
                      measureMaxWidth = Math.max(measureMaxWidth, 72.0F + textWidth);
                      measureOffset += 34.0F * currentAlpha;
                   }
@@ -146,7 +154,7 @@ public class PotionsHUD {
                   float x3 = -80.0F + 80.0F * alphaAnim.get();
                   float targetY = y + offset;
                   float currentAnimatedY = animatedY.getOrDefault(effectType, targetY);
-                  currentAnimatedY = AnimationMath.animation(currentAnimatedY, targetY, getAdjustedAnimationSpeed());
+                  currentAnimatedY = AnimationMath.animation(currentAnimatedY, targetY, animationSpeed);
                   animatedY.put(effectType, currentAnimatedY);
                   float y3 = currentAnimatedY - targetY;
                   if (currentAlpha <= 0.01F) {
@@ -186,7 +194,7 @@ public class PotionsHUD {
                         r2.rect(currentLineX, currentAnimatedY, 1.0F, 30.0F, Renderer2D.ColorUtil.getMainColor(1, 1));
                      }
 
-                     Identifier effectTexture = getEffectTexture(effectx.getEffectType());
+                     Identifier effectTexture = cachedEffectTextures.computeIfAbsent(effectType, PotionsHUD::getEffectTexture);
                      float iconAreaWidth = 37.5F;
                      float rowHeight = 30.0F;
                      // Принудительный правильный размер иконки, подстраивающийся под высоту строки
@@ -244,6 +252,8 @@ public class PotionsHUD {
 
          maxDurations.keySet().removeIf(key -> !activeFiniteTypes.contains(key));
          animatedWidths.keySet().removeIf(key -> !activeEffects.contains(key));
+         cachedEffectWidths.keySet().removeIf(key -> !activeEffects.contains(key));
+         cachedEffectTextures.keySet().removeIf(key -> !activeEffects.contains(key));
          animatedLineX.keySet().removeIf(key -> !activeEffects.contains(key));
          animatedY.keySet().removeIf(key -> !activeEffects.contains(key));
          cachedEffects.keySet().removeIf(key -> !activeEffects.contains(key)

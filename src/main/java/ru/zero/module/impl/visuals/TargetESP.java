@@ -1005,7 +1005,7 @@ matrices.pop();
                   double x = Math.cos(rand * Math.PI / 180.0) * 0.7F;
                   double y = MathHelper.getRandomNumberBetween(0.04F, 0.2F);
                   double z = Math.sin(rand * Math.PI / 180.0) * 0.7F;
-                  this.oldCubeParticles.add(new TargetESP.OldCubeParticle(target, x, y, z));
+                  this.oldCubeParticles.add(new TargetESP.OldCubeParticle(x, y, z));
                }
             }
          }
@@ -1119,15 +1119,13 @@ matrices.pop();
       double motionY;
       double motionZ;
       long time;
-      LivingEntity entity;
       Animation animation = new EaseInOutQuad(500, 1.0);
       private double velocityY;
 
-      public OldCubeParticle(LivingEntity entity, double x, double y, double z) {
+      public OldCubeParticle(double x, double y, double z) {
          this.x = x;
          this.y = y;
          this.z = z;
-         this.entity = entity;
          this.time = System.currentTimeMillis();
          this.velocityY = MathHelper.getRandomNumberBetween(0.01F, 0.04F);
       }

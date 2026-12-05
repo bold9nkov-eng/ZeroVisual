@@ -532,6 +532,8 @@ public final class GlBackend implements RenderBackend {
       final int previousUnpackRowLength = GL11.glGetInteger(3314);
       final int previousUnpackSkipRows = GL11.glGetInteger(3315);
       final int previousUnpackSkipPixels = GL11.glGetInteger(3316);
+      final int previousUnpackSwapBytes = GL11.glGetInteger(3328);
+      final int previousUnpackLsbFirst = GL11.glGetInteger(3329);
 
       int texture = GL11.glGenTextures();
       boolean uploaded = false;
@@ -548,6 +550,8 @@ public final class GlBackend implements RenderBackend {
          GL11.glPixelStorei(3314, 0);
          GL11.glPixelStorei(3315, 0);
          GL11.glPixelStorei(3316, 0);
+         GL11.glPixelStorei(3328, 0);
+         GL11.glPixelStorei(3329, 0);
          pixels.position(0);
          GL11.glTexImage2D(3553, 0, 32856, width, height, 0, 6408, 5121, pixels);
          uploaded = true;
@@ -559,6 +563,8 @@ public final class GlBackend implements RenderBackend {
          GL11.glPixelStorei(3314, previousUnpackRowLength);
          GL11.glPixelStorei(3315, previousUnpackSkipRows);
          GL11.glPixelStorei(3316, previousUnpackSkipPixels);
+         GL11.glPixelStorei(3328, previousUnpackSwapBytes);
+         GL11.glPixelStorei(3329, previousUnpackLsbFirst);
          GL13.glActiveTexture(previousActiveTexture);
          if (!uploaded) {
             GL11.glDeleteTextures(texture);

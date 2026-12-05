@@ -201,18 +201,23 @@ public class Hud extends Module {
          float screenCenterY = mc.getWindow().getHeight() / 2.0F + 80.0F;
           float screenCenterX = mc.getWindow().getWidth() / 2.0F;
           int maxNotifications = Optimizer.getMaxNotifications();
+         float notificationAnimationSpeed = Optimizer.getHudAnimationSpeed(0.16F);
+         float notificationMoveSpeed = Optimizer.getHudAnimationSpeed(0.1F);
          float measureMaxWidth = 0.0F;
          float measureTotalHeight = 0.0F;
 
          for (int i = this.notifications.size() - 1; i >= 0; i--) {
             Hud.Notification notification = this.notifications.get(i);
             boolean shouldShow = !notification.isExpired();
-            notification.animation.run(shouldShow ? 1.0 : 0.0, Optimizer.getHudAnimationSpeed(0.16F), Easings.QUAD_OUT, false);
+            notification.animation.run(shouldShow ? 1.0 : 0.0, notificationAnimationSpeed, Easings.QUAD_OUT, false);
             float animValue = notification.animation.get();
             if (!(animValue <= 0.01F)) {
                float iconWidth = 8.0F;
-               float textWidth = matrix.measureText(FontRegistry.INTER_MEDIUM, notification.text, 26.0F).width;
-               notification.measuredWidth = textWidth;
+               if (!notification.text.equals(notification.measuredText)) {
+                  notification.measuredText = notification.text;
+                  notification.measuredWidth = matrix.measureText(FontRegistry.INTER_MEDIUM, notification.text, 26.0F).width;
+               }
+               float textWidth = notification.measuredWidth;
                float notificationWidth = margin * 3.0F + iconWidth + textWidth + 8.0F + 30.0F;
                measureMaxWidth = Math.max(measureMaxWidth, notificationWidth + 8.0F);
                measureTotalHeight += (notificationHeight + spacing) * animValue;
@@ -236,7 +241,7 @@ public class Hud extends Module {
                 float textWidth = notification.measuredWidth;
                 float notificationWidth = margin * 3.0F + iconWidth + textWidth + 8.0F + 30.0F;
                 float targetX = stackCenterX - notificationWidth / 2.0F;
-                notification.yAnimation.run(currentY, Optimizer.getHudAnimationSpeed(0.1F), Easings.QUAD_OUT, false);
+                notification.yAnimation.run(currentY, notificationMoveSpeed, Easings.QUAD_OUT, false);
                 float scale = 0.9F + 0.1F * animValue;
                 matrix.pushTranslation(targetX + notificationWidth / 2.0F, currentY + notificationHeight / 2.0F);
                 matrix.pushScale(scale, scale, 0.0F);
@@ -368,6 +373,7 @@ public class Hud extends Module {
       private Animation yAnimation = new Animation();
       private int iconColor = -1;
       public float measuredWidth;
+      private String measuredText;
 
       public Notification(String icon, String text, long duration) {
          this.icon = icon;

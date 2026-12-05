@@ -172,7 +172,7 @@ public class PotionsHUD {
                       }
 
                       String text = getEffectText(effectType, effectx);
-                      float textWidth = r2.measureText(FontRegistry.INTER_MEDIUM, text, 20.0F).width;
+                      float textWidth = getEffectTextWidth(effectType, text, r2);
                       float mainRectWidth = 72.0F + textWidth;
                       maxRenderedWidth = Math.max(maxRenderedWidth, mainRectWidth);
                       Hud.drawClientRect(r2, x + x3, currentAnimatedY, mainRectWidth, 30.0F, 10.0F, 1.0F, 1.0F);
@@ -180,7 +180,7 @@ public class PotionsHUD {
                       float progress = maxDuration > 0 ? (float) currentDuration / maxDuration : 0.0F;
                       float targetWidth = mainRectWidth * progress;
                      float currentAnimatedWidth = animatedWidths.getOrDefault(effectType, targetWidth);
-                     currentAnimatedWidth = AnimationMath.animation(currentAnimatedWidth, targetWidth, getAdjustedAnimationSpeed());
+                     currentAnimatedWidth = AnimationMath.animation(currentAnimatedWidth, targetWidth, animationSpeed);
                      animatedWidths.put(effectType, currentAnimatedWidth);
                      int color = Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1), 0);
                      int color2 = Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1), 28);

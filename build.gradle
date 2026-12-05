@@ -109,3 +109,36 @@ jar {
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+
+// Compile only the optimized overlay against the checked-in baseline class files.
+// The repository's full source tree currently omits a small set of legacy source
+// files; the original distributable JAR supplies those unchanged classes.
+tasks.register('compileOptimizedOverlay', JavaCompile) {
+    group = 'build'
+    description = 'Compiles the optimized classes as an overlay for the existing ZeroVisual 3.1 JAR.'
+    source = files(
+        'src/main/java/ru/zero/module/impl/visuals/HUD/ArrayListHUD.java',
+        'src/main/java/ru/zero/module/impl/visuals/HUD/WaterMark.java',
+        'src/main/java/ru/zero/module/impl/visuals/HUD/InformationHUD.java',
+        'src/main/java/ru/zero/module/impl/visuals/HUD/TargetHUD.java',
+        'src/main/java/ru/zero/module/impl/visuals/HUD/PotionsHUD.java',
+        'src/main/java/ru/zero/module/impl/visuals/HUD/ScoreboardHUD.java',
+        'src/main/java/ru/zero/module/impl/visuals/HUD/KeyBindHUD.java',
+        'src/main/java/ru/zero/module/impl/visuals/HUD/HotBarHUD.java',
+        'src/main/java/ru/zero/module/impl/visuals/Hud.java',
+        'src/main/java/ru/zero/module/impl/visuals/NameTags.java',
+        'src/main/java/ru/zero/module/impl/visuals/Particles.java',
+        'src/main/java/ru/zero/module/impl/visuals/ESP.java',
+        'src/main/java/ru/zero/module/impl/visuals/TargetESP.java',
+        'src/main/java/ru/zero/util/render/backends/gl/GlBackend.java',
+        'src/main/java/ru/zero/util/render/glass/LiquidGlassRenderer.java',
+        'src/main/java/ru/zero/util/render/glass/zero/ZeroGlassUniforms.java'
+    )
+    classpath = sourceSets.main.compileClasspath + files(projectDir)
+    destinationDirectory = layout.buildDirectory.dir('optimized-overlay')
+    options.release = 21
+    options.encoding = 'UTF-8'
+    options.annotationProcessorPath = configurations.annotationProcessor
+    options.compilerArgs.addAll(['-Xmaxerrs', '10000'])
+}

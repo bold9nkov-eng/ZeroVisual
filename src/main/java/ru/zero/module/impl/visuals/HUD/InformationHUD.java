@@ -6,6 +6,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ChatScreen;
 import ru.zero.module.impl.visuals.Hud;
+import ru.zero.module.impl.utils.Optimizer;
 import ru.zero.module.impl.visuals.HUD.HudEditor;
 import ru.zero.ui.draggable.DraggableManager;
 import ru.zero.util.render.animation.util.Easings;
@@ -119,7 +120,9 @@ public class InformationHUD {
       float textX = x + 92.0F;
       float textY = y + 25.0F;
       Hud.drawClientRect(r2, x, y, 40.64F, 40.64F, 13.0F, 1.0F, 1.0F);
-      r2.shadow(x + 15.0F, y + 22.0F, 0.1F, 0.1F, 8.0F, 10.0F, 0.1F, mainColorGlow.getRGB());
+      if (Optimizer.shouldRenderHudShadow()) {
+         r2.shadow(x + 15.0F, y + 22.0F, 0.1F, 0.1F, 8.0F, 10.0F, 0.1F, mainColorGlow.getRGB());
+      }
        r2.text(FontRegistry.ICONS, x + 11.0F, y + 30.0F, 36.0F, "0", Renderer2D.ColorUtil.getMainColor(1, 1));
        Hud.drawClientRect(r2, x + 49.6F, y, coordsWidth + bpsWidth + 100.0F, 40.64F, 13.0F, 1.0F, 1.0F);
        r2.text(FontRegistry.ICONS, x + 66.56F, y + 28.0F, 32.0F, "1", Renderer2D.ColorUtil.getMainColor(1, 1));

@@ -23,6 +23,20 @@ public class WaterMark {
    private static String cachedTimeStr = "";
    private static int cachedFps = -1;
    private static String cachedFpsStr = "";
+   // Text metrics are expensive in custom font renderers. Recalculate only when the
+   // displayed value changes instead of asking the renderer on every frame.
+   private static String measuredPlayerName = null;
+   private static float measuredPlayerNameWidth;
+   private static String measuredFps = null;
+   private static float measuredFpsWidth;
+   private static String measuredTime = null;
+   private static float measuredTimeWidth;
+   private static String measuredIpMain = null;
+   private static float measuredIpMainWidth;
+   private static String measuredIpSuffix = null;
+   private static float measuredIpSuffixWidth;
+   private static String measuredPing = null;
+   private static float measuredPingWidth;
 
    private static boolean isLocalAddress(String address) {
       return address.equalsIgnoreCase("localhost")
@@ -52,11 +66,23 @@ public class WaterMark {
          cachedFpsStr = String.valueOf(currentFps);
       }
       String fpsStr = cachedFpsStr;
-      float width = r2.measureText(FontRegistry.INTER_SEMIBOLD, playerName, 28.0F).width + 148.0F;
-      float fps = r2.measureText(FontRegistry.INTER_SEMIBOLD, fpsStr, 28.0F).width
+      if (!playerName.equals(measuredPlayerName)) {
+         measuredPlayerName = playerName;
+         measuredPlayerNameWidth = r2.measureText(FontRegistry.INTER_SEMIBOLD, playerName, 28.0F).width;
+      }
+      if (!fpsStr.equals(measuredFps)) {
+         measuredFps = fpsStr;
+         measuredFpsWidth = r2.measureText(FontRegistry.INTER_SEMIBOLD, fpsStr, 28.0F).width;
+      }
+      if (!timeStr.equals(measuredTime)) {
+         measuredTime = timeStr;
+         measuredTimeWidth = r2.measureText(FontRegistry.INTER_MEDIUM, timeStr, 28.0F).width;
+      }
+      float width = measuredPlayerNameWidth + 148.0F;
+      float fps = measuredFpsWidth
          + r2.measureText(FontRegistry.INTER_SEMIBOLD, "fps", 28.0F).width
          + 40.0F;
-      float time = r2.measureText(FontRegistry.INTER_MEDIUM, timeStr, 28.0F).width;
+      float time = measuredTimeWidth;
 
       String ip = "N/A";
       if (mc.isConnectedToLocalServer()) {
@@ -113,11 +139,23 @@ public class WaterMark {
          ipSuffix = ip.substring(lastDotIndex);
       }
 
-      float ipMainWidth = r2.measureText(FontRegistry.INTER_SEMIBOLD, ipMain, 28.0F).width;
-      float ipSuffixWidth = r2.measureText(FontRegistry.INTER_SEMIBOLD, ipSuffix, 28.0F).width;
+      if (!ipMain.equals(measuredIpMain)) {
+         measuredIpMain = ipMain;
+         measuredIpMainWidth = r2.measureText(FontRegistry.INTER_SEMIBOLD, ipMain, 28.0F).width;
+      }
+      if (!ipSuffix.equals(measuredIpSuffix)) {
+         measuredIpSuffix = ipSuffix;
+         measuredIpSuffixWidth = r2.measureText(FontRegistry.INTER_SEMIBOLD, ipSuffix, 28.0F).width;
+      }
+      float ipMainWidth = measuredIpMainWidth;
+      float ipSuffixWidth = measuredIpSuffixWidth;
       float ipServer = ipMainWidth + ipSuffixWidth + 44.0F;
       String pingValue = ping.replace("ms", "");
-      float pingValueWidth = r2.measureText(FontRegistry.INTER_SEMIBOLD, pingValue, 28.0F).width;
+      if (!pingValue.equals(measuredPing)) {
+         measuredPing = pingValue;
+         measuredPingWidth = r2.measureText(FontRegistry.INTER_SEMIBOLD, pingValue, 28.0F).width;
+      }
+      float pingValueWidth = measuredPingWidth;
       float pingMsWidth = r2.measureText(FontRegistry.INTER_SEMIBOLD, "ms", 28.0F).width;
       float pingW = pingValueWidth + pingMsWidth + 42.0F;
       float row1Width = 103.5F + (width + fps + time - 55.0F);
@@ -141,7 +179,7 @@ public class WaterMark {
       r2.text(FontRegistry.ICONS, x + width + 10.0F, y + 28.0F, 32.0F, "r", Renderer2D.ColorUtil.getMainColor(1, 1));
       float fpsTextX = x + width + 33.0F;
       r2.text(FontRegistry.INTER_SEMIBOLD, fpsTextX, y + 25.5F, 28.0F, fpsStr, Renderer2D.ColorUtil.getTextColor(1, 1));
-      fpsTextX += r2.measureText(FontRegistry.INTER_SEMIBOLD, fpsStr, 28.0F).width;
+      fpsTextX += measuredFpsWidth;
       r2.text(FontRegistry.INTER_SEMIBOLD, fpsTextX, y + 25.5F, 28.0F, "fps", Renderer2D.ColorUtil.getMainColor(1, 1));
       r2.rect(x + width + fps, y + 15.0F, 2.34F, 11.21F, 4.0F, Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1), 80));
       r2.text(FontRegistry.ICONS, x + width + fps + 10.0F, y + 28.0F, 32.0F, "s", Renderer2D.ColorUtil.getMainColor(1, 1));

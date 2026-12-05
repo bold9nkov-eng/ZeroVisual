@@ -59,8 +59,6 @@
     "FogRendererMixin",
     "ClientWorldMixin",
     "SkyRenderingMixin",
-    "RenderPassDebugMixin",
-    "GlCommandEncoderDebugMixin",
     "GlGpuBufferAccessor",
     "IItemDisplayEntity",
     "GameRendererAccessor",

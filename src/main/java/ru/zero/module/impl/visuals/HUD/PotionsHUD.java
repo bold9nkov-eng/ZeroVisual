@@ -65,6 +65,7 @@ public class PotionsHUD {
       int amplifier = effect.getAmplifier();
       Integer cachedAmp = cachedEffectAmplifier.get(effectType);
       if (cachedAmp == null || cachedAmp != amplifier || !cachedEffectText.containsKey(effectType)) {
+         cachedEffectWidths.remove(effectType);
          String effectText = effect.getTranslationKey().replace("effect.minecraft.", "");
          cachedEffectText.put(effectType, effectText.substring(0, 1).toUpperCase()
                + effectText.substring(1).replace("_", " ")

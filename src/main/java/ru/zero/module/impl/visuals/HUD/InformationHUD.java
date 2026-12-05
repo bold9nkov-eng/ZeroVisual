@@ -35,6 +35,10 @@ public class InformationHUD {
    private static float labelYWidth = -1.0F;
    private static float labelZWidth = -1.0F;
    private static float labelBsWidth = -1.0F;
+   private static float cachedXWidth;
+   private static float cachedYWidth;
+   private static float cachedZWidth;
+   private static float cachedBpsWidth = -1.0F;
 
    public static void information(Renderer2D r2) {
       Hud.animC.update();
@@ -71,14 +75,17 @@ public class InformationHUD {
       if (playerX != lastPlayerX) {
          lastPlayerX = playerX;
          cachedXStr = String.valueOf(playerX);
+         cachedXWidth = r2.measureText(FontRegistry.INTER_MEDIUM, cachedXStr, 28.0F).width;
       }
       if (playerY != lastPlayerY) {
          lastPlayerY = playerY;
          cachedYStr = String.valueOf(playerY);
+         cachedYWidth = r2.measureText(FontRegistry.INTER_MEDIUM, cachedYStr, 28.0F).width;
       }
       if (playerZ != lastPlayerZ) {
          lastPlayerZ = playerZ;
          cachedZStr = String.valueOf(playerZ);
+         cachedZWidth = r2.measureText(FontRegistry.INTER_MEDIUM, cachedZStr, 28.0F).width;
       }
       String xStr = cachedXStr;
       String yStr = cachedYStr;
@@ -90,12 +97,7 @@ public class InformationHUD {
          labelZWidth = r2.measureText(FontRegistry.INTER_MEDIUM, "z", 28.0F).width;
          labelBsWidth = r2.measureText(FontRegistry.INTER_MEDIUM, "b/s", 28.0F).width;
       }
-      float coordsWidth = r2.measureText(FontRegistry.INTER_MEDIUM, xStr, fontSize).width
-         + labelXWidth
-         + r2.measureText(FontRegistry.INTER_MEDIUM, yStr, fontSize).width
-         + labelYWidth
-         + r2.measureText(FontRegistry.INTER_MEDIUM, zStr, fontSize).width
-         + labelZWidth;
+      float coordsWidth = cachedXWidth + labelXWidth + cachedYWidth + labelYWidth + cachedZWidth + labelZWidth;
       int bpsRounded = Math.round(bps * 10.0F);
       if (!bpsCached || bpsRounded != lastBpsRounded) {
          bpsCached = true;
@@ -103,7 +105,10 @@ public class InformationHUD {
          cachedBpsValue = String.format("%.1f", bps);
       }
       String bpsValue = cachedBpsValue;
-      float bpsWidth = r2.measureText(FontRegistry.INTER_MEDIUM, bpsValue, 28.0F).width + labelBsWidth;
+      if (bpsRounded != lastBpsRounded || cachedBpsWidth < 0.0F) {
+         cachedBpsWidth = r2.measureText(FontRegistry.INTER_MEDIUM, bpsValue, 28.0F).width;
+      }
+      float bpsWidth = cachedBpsWidth + labelBsWidth;
       float boundsWidth = coordsWidth + bpsWidth + 149.6F;
       float boundsHeight = 40.64F;
       DraggableManager.DragSession dragSession = DraggableManager.getInstance().beginDrag("information", 20.0F, preferredY, boundsWidth, boundsHeight);
@@ -117,22 +122,22 @@ public class InformationHUD {
        Hud.drawClientRect(r2, x + 49.6F, y, coordsWidth + bpsWidth + 100.0F, 40.64F, 13.0F, 1.0F, 1.0F);
        r2.text(FontRegistry.ICONS, x + 66.56F, y + 28.0F, 32.0F, "1", Renderer2D.ColorUtil.getMainColor(1, 1));
       r2.text(FontRegistry.INTER_MEDIUM, textX, textY, fontSize, xStr, Renderer2D.ColorUtil.getTextColor(1, 1));
-      textX += r2.measureText(FontRegistry.INTER_MEDIUM, xStr, fontSize).width;
+      textX += cachedXWidth;
       r2.text(FontRegistry.INTER_MEDIUM, textX, textY, fontSize, "x ", Renderer2D.ColorUtil.getMainColor(1, 1));
       textX += labelXWidth;
       r2.text(FontRegistry.INTER_MEDIUM, textX, textY, fontSize, yStr, Renderer2D.ColorUtil.getTextColor(1, 1));
-      textX += r2.measureText(FontRegistry.INTER_MEDIUM, yStr, fontSize).width;
+      textX += cachedYWidth;
       r2.text(FontRegistry.INTER_MEDIUM, textX, textY, fontSize, "y ", Renderer2D.ColorUtil.getMainColor(1, 1));
       textX += labelYWidth;
       r2.text(FontRegistry.INTER_MEDIUM, textX, textY, fontSize, zStr, Renderer2D.ColorUtil.getTextColor(1, 1));
-      textX += r2.measureText(FontRegistry.INTER_MEDIUM, zStr, fontSize).width;
+      textX += cachedZWidth;
       r2.text(FontRegistry.INTER_MEDIUM, textX, textY, fontSize, "z", Renderer2D.ColorUtil.getMainColor(1, 1));
       textX += labelZWidth;
       r2.rect(x + coordsWidth + 98.0F, y + 15.0F, 2.34F, 11.21F, 4.0F, Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getMainColor(1, 1), 80));
        r2.text(FontRegistry.ICONS, x + coordsWidth + 108.0F, y + 28.0F, 32.0F, "2", Renderer2D.ColorUtil.getMainColor(1, 1));
       float bpsTextX = x + coordsWidth + 132.0F;
       r2.text(FontRegistry.INTER_MEDIUM, bpsTextX, y + 25.0F, fontSize, bpsValue, Renderer2D.ColorUtil.getTextColor(1, 1));
-      bpsTextX += r2.measureText(FontRegistry.INTER_MEDIUM, bpsValue, fontSize).width;
+      bpsTextX += cachedBpsWidth;
       r2.text(FontRegistry.INTER_MEDIUM, bpsTextX, y + 25.0F, fontSize, "b/s", Renderer2D.ColorUtil.getMainColor(1, 1));
       HudEditor.registerRect(x, y, boundsWidth, boundsHeight);
       DraggableManager.getInstance().endDrag(dragSession);

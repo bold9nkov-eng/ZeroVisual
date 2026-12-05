@@ -78,6 +78,7 @@ public class ESP extends Module {
    private final int[] scratchGradient = new int[4];
    private final int[] defaultGradient = new int[4];
    private final java.util.List<Entity> targetBuffer = new java.util.ArrayList<>();
+   private long lastTargetSortNanos = 0L;
 
    public ESP() {
       this.addSettings(new Setting[] { targets, onlyOnHover, friendColor, targetColor });
@@ -132,7 +133,8 @@ public class ESP extends Module {
           result.add(entity);
        }
 
-       if (result.size() > 1) {
+       long nowNanos = System.nanoTime();
+       if (result.size() > 1 && nowNanos - this.lastTargetSortNanos >= 100_000_000L) {
           final double playerX = mc.player.getX();
           final double playerY = mc.player.getY();
           final double playerZ = mc.player.getZ();
@@ -143,6 +145,7 @@ public class ESP extends Module {
                    double dz = entity.getZ() - playerZ;
                    return dx * dx + dy * dy + dz * dz;
                 }));
+          this.lastTargetSortNanos = nowNanos;
        }
        return result;
     }

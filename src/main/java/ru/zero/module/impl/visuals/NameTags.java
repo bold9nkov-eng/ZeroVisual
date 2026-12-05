@@ -1,6 +1,8 @@
 package ru.zero.module.impl.visuals;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -39,8 +41,21 @@ public class NameTags extends Module {
     private static final float MAX_DISTANCE = 96.0F;
 
     private static final Vector2d SCRATCH = new Vector2d();
-    private final List<ItemStack> armorStacks = new ArrayList<>();
+    private final List<ItemStack> armorStacks = new ArrayList<>(6);
     private final List<ItemStack> shulkerBuffer = new ArrayList<>();
+    private static final Map<String, Float> LABEL_WIDTH_CACHE = new HashMap<>();
+
+    private static float cachedLabelWidth(Renderer2D renderer, String label) {
+       Float width = LABEL_WIDTH_CACHE.get(label);
+       if (width == null) {
+          width = renderer.measureText(FontRegistry.INTER_MEDIUM, label, FONT_SIZE).width;
+          if (LABEL_WIDTH_CACHE.size() >= 256) {
+             LABEL_WIDTH_CACHE.clear();
+          }
+          LABEL_WIDTH_CACHE.put(label, width);
+       }
+       return width;
+    }
 
    public static BooleanSetting armor = new BooleanSetting("Броня", true);
    public static BooleanSetting offFriends = new BooleanSetting("Скрывать друзей", false);
@@ -200,7 +215,7 @@ public class NameTags extends Module {
    private void renderPlayerTag(Renderer2D renderer, PlayerEntity player, Vector2d screen) {
       float scale = scaleFor(player);
       String label = buildPlayerLabel(player);
-      float textWidth = renderer.measureText(FontRegistry.INTER_MEDIUM, label, FONT_SIZE).width * scale;
+      float textWidth = cachedLabelWidth(renderer, label) * scale;
       float boxW = textWidth + TAG_PADDING_X * 2.0F * scale;
       float boxH = (FONT_SIZE + TAG_PADDING_Y * 2.0F) * scale;
       float x = (float) screen.x - boxW * 0.5F;

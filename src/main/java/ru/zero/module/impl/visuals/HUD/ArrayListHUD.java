@@ -1,6 +1,8 @@
 package ru.zero.module.impl.visuals.HUD;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
@@ -16,6 +18,36 @@ import ru.zero.util.render.text.FontRegistry;
 @Environment(EnvType.CLIENT)
 public class ArrayListHUD {
    public static ArrayList<Module> modules = new ArrayList<>();
+   private static final Map<Module, CachedText> TEXT_CACHE = new IdentityHashMap<>();
+
+   private static CachedText cachedText(Module module, Renderer2D renderer) {
+      String name = module.name;
+      CachedText cached = TEXT_CACHE.get(module);
+      if (cached == null || !cached.name.equals(name)) {
+         float width = renderer.measureText(FontRegistry.INTER_MEDIUM, name, 32.0F).width;
+         float height = renderer.measureText(FontRegistry.INTER_MEDIUM, name, 32.0F).height;
+         float[] charWidths = new float[name.length()];
+         for (int i = 0; i < name.length(); i++) {
+            charWidths[i] = renderer.measureText(FontRegistry.INTER_MEDIUM, String.valueOf(name.charAt(i)), 32.0F).width;
+         }
+         cached = new CachedText(name, width, height, charWidths);
+         TEXT_CACHE.put(module, cached);
+      }
+      return cached;
+   }
+
+   private static final class CachedText {
+      final String name;
+      final float width;
+      final float height;
+      final float[] charWidths;
+      CachedText(String name, float width, float height, float[] charWidths) {
+         this.name = name;
+         this.width = width;
+         this.height = height;
+         this.charWidths = charWidths;
+      }
+   }
 
    public static float deltaTime() {
       return MinecraftClient.getInstance().getCurrentFps() > 0.0F ? 1.0F / MinecraftClient.getInstance().getCurrentFps() : 1.0F;
@@ -65,7 +97,7 @@ public class ArrayListHUD {
             Translate translate = mx.a;
             if (mx.isRender) {
                count++;
-               maxModuleWidth = Math.max(maxModuleWidth, r2.measureText(FontRegistry.INTER_MEDIUM, mx.name, 32.0F).width + 12.0F);
+               maxModuleWidth = Math.max(maxModuleWidth, cachedText(mx, r2).width + 12.0F);
             }
          }
 
@@ -81,7 +113,7 @@ public class ArrayListHUD {
                r2.rect(
                   translate.getX() + x,
                   translate.getY() + y + 5.0F,
-                  r2.measureText(FontRegistry.INTER_MEDIUM, mxx.name, 32.0F).width + 12.0F,
+                  cachedText(mxx, r2).width + 12.0F,
                   34.0F,
                   8.0F,
                   Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getBackGroundColor(1, 1), 200)
@@ -98,7 +130,7 @@ public class ArrayListHUD {
                r2.rect(
                   translate.getX() + x + 1.0F,
                   translate.getY() + y + 5.0F + 1.0F,
-                  r2.measureText(FontRegistry.INTER_MEDIUM, mxxx.name, 32.0F).width + 12.0F - 2.0F,
+                  cachedText(mxxx, r2).width + 12.0F - 2.0F,
                   32.0F,
                   7.0F,
                   Renderer2D.ColorUtil.replAlpha(Renderer2D.ColorUtil.getBackGroundColor(1, 1), 200)
@@ -116,7 +148,8 @@ public class ArrayListHUD {
                float rectY = translate.getY() + y + 5.0F;
                float rectHeight = 34.0F;
                float fontSize = 32.0F;
-               float textHeight = r2.measureText(FontRegistry.INTER_MEDIUM, mxxxx.name, fontSize).height;
+               CachedText textCache = cachedText(mxxxx, r2);
+               float textHeight = textCache.height;
                float rectCenterY = rectY + rectHeight / 2.0F;
                float textY = rectCenterY - textHeight * 0.05F + 5.0F;
                int baseColor = Renderer2D.ColorUtil.getMainColor(16, 0);
@@ -147,7 +180,7 @@ public class ArrayListHUD {
                   int finalB = (int)(b1 + (b2 - b1) * smoothFactor);
                   int colorModuleText = 0xFF000000 | finalR << 16 | finalG << 8 | finalB;
                   r2.text(FontRegistry.INTER_MEDIUM, translate.getX() + x + 6.0F + widthName, textY, fontSize, String.valueOf(c), colorModuleText);
-                  widthName += r2.measureText(FontRegistry.INTER_MEDIUM, String.valueOf(c), fontSize).width;
+                  widthName += textCache.charWidths[charIndex];
                }
 
                count++;

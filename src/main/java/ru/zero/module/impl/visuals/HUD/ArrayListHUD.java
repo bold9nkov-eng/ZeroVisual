@@ -26,11 +26,7 @@ public class ArrayListHUD {
       if (cached == null || !cached.name.equals(name)) {
          float width = renderer.measureText(FontRegistry.INTER_MEDIUM, name, 32.0F).width;
          float height = renderer.measureText(FontRegistry.INTER_MEDIUM, name, 32.0F).height;
-         float[] charWidths = new float[name.length()];
-         for (int i = 0; i < name.length(); i++) {
-            charWidths[i] = renderer.measureText(FontRegistry.INTER_MEDIUM, String.valueOf(name.charAt(i)), 32.0F).width;
-         }
-         cached = new CachedText(name, width, height, charWidths);
+         cached = new CachedText(name, width, height);
          TEXT_CACHE.put(module, cached);
       }
       return cached;
@@ -40,12 +36,10 @@ public class ArrayListHUD {
       final String name;
       final float width;
       final float height;
-      final float[] charWidths;
-      CachedText(String name, float width, float height, float[] charWidths) {
+      CachedText(String name, float width, float height) {
          this.name = name;
          this.width = width;
          this.height = height;
-         this.charWidths = charWidths;
       }
    }
 
@@ -141,45 +135,20 @@ public class ArrayListHUD {
          for (Module mxxxx : modules) {
             Translate translate = mxxxx.a;
             if (mxxxx.isRender) {
-               float widthName = 0.0F;
                float rectY = translate.getY() + y + 5.0F;
                float rectHeight = 34.0F;
-               float fontSize = 32.0F;
                CachedText textCache = cachedText(mxxxx, r2);
-               float textHeight = textCache.height;
-               float rectCenterY = rectY + rectHeight / 2.0F;
-               float textY = rectCenterY - textHeight * 0.05F + 5.0F;
+               float textY = rectY + rectHeight / 2.0F - textCache.height * 0.05F + 5.0F;
+
+               // One glyph batch per module instead of one renderer submission per character.
+               // This avoids multiplying draw calls by the length of every enabled module name.
                int baseColor = Renderer2D.ColorUtil.getMainColor(16, 0);
                int color1 = Renderer2D.ColorUtil.multDark(baseColor, 0.7F);
-               int r = Math.min(255, (int)((baseColor >> 16 & 0xFF) * 1.3F));
-               int g = Math.min(255, (int)((baseColor >> 8 & 0xFF) * 1.3F));
-               int b = Math.min(255, (int)((baseColor & 0xFF) * 1.3F));
-               int a = baseColor >> 24 & 0xFF;
-               int color2 = a << 24 | r << 16 | g << 8 | b;
-               double timeSeconds = System.currentTimeMillis() / 1000.0;
-               double animationSpeed = 0.5;
-               double animationPhase = timeSeconds * animationSpeed % 1.0;
-               int nameLength = mxxxx.name.length();
-
-               for (int charIndex = 0; charIndex < nameLength; charIndex++) {
-                  char c = mxxxx.name.charAt(charIndex);
-                  double charPosition = nameLength > 1 ? (double)charIndex / (nameLength - 1) : 0.5;
-                  double gradientPosition = (charPosition - animationPhase + 1.0) % 1.0;
-                  double smoothFactor = Math.sin(gradientPosition * Math.PI * 2.0) * 0.5 + 0.5;
-                  int r1 = color1 >> 16 & 0xFF;
-                  int g1 = color1 >> 8 & 0xFF;
-                  int b1 = color1 & 0xFF;
-                  int red2 = color2 >> 16 & 0xFF;
-                  int g2 = color2 >> 8 & 0xFF;
-                  int b2 = color2 & 0xFF;
-                  int finalR = (int)(r1 + (red2 - r1) * smoothFactor);
-                  int finalG = (int)(g1 + (g2 - g1) * smoothFactor);
-                  int finalB = (int)(b1 + (b2 - b1) * smoothFactor);
-                  int colorModuleText = 0xFF000000 | finalR << 16 | finalG << 8 | finalB;
-                  r2.text(FontRegistry.INTER_MEDIUM, translate.getX() + x + 6.0F + widthName, textY, fontSize, String.valueOf(c), colorModuleText);
-                  widthName += textCache.charWidths[charIndex];
-               }
-
+               int red = (int)(((color1 >> 16 & 0xFF) + (Math.min(255, (int)((baseColor >> 16 & 0xFF) * 1.3F)))) * 0.5F);
+               int green = (int)(((color1 >> 8 & 0xFF) + (Math.min(255, (int)((baseColor >> 8 & 0xFF) * 1.3F)))) * 0.5F);
+               int blue = (int)(((color1 & 0xFF) + (Math.min(255, (int)((baseColor & 0xFF) * 1.3F)))) * 0.5F);
+               int colorModuleText = 0xFF000000 | red << 16 | green << 8 | blue;
+               r2.text(FontRegistry.INTER_MEDIUM, translate.getX() + x + 6.0F, textY, 32.0F, textCache.name, colorModuleText);
                count++;
             }
          }

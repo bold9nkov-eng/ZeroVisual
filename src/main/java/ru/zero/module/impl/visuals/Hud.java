@@ -96,15 +96,15 @@ public class Hud extends Module {
 
     @EventInit
     public void onRender(EventScreen e) {
-       // The ClickGUI covers the game HUD with its own full-screen overlay.
-       // Avoid rebuilding every HUD widget underneath it while the menu is open.
-       if (mc.currentScreen instanceof GuiClient) {
+       // Do not render custom HUD widgets behind any open screen.
+       // This avoids duplicate GUI/HUD rendering and expensive blur work while menus are open.
+       if (mc.currentScreen != null) {
+          HudEditor.closeAllPopups();
           return;
        }
        if (mc.player != null && mc.world != null && !mc.options.hudHidden) {
          Renderer2D r2 = e.renderer();
          if (r2 != null) {
-            HotBarHUD.tick();
             if (element.get("Уведомления")) {
                HudEditor.renderElement("notifications", r2, () -> this.renderNotifications(r2));
             }
@@ -132,6 +132,7 @@ public class Hud extends Module {
             }
 
             if (element.get("Хот бар") && HudOverlayHelper.shouldUseCustomHotbar()) {
+               HotBarHUD.tick();
                HudEditor.renderElement("hotbar", r2, () -> HotBarHUD.hotbar(r2, e.drawContext()));
             }
 

@@ -63,15 +63,9 @@ public final class HudEditor {
          try {
             renderCall.run();
          } catch (Throwable ignored) {
-            // Fail-safe: one broken HUD element must not disable entire HUD rendering.
-            currentContext = null;
-
-            try {
-               renderCall.run();
-            } catch (Throwable ignoredFallback) {
-            }
-
-            return;
+            // Never execute a failed HUD element a second time. Re-running the
+            // callback duplicated expensive blur/text work and could corrupt
+            // renderer state when the original failure happened mid-render.
          } finally {
             try {
                renderer.popScale();

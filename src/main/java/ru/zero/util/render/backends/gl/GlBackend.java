@@ -514,27 +514,30 @@ public final class GlBackend implements RenderBackend {
          throw new IllegalArgumentException("data");
       }
 
+      int maxTextureSize = GL11.glGetInteger(3379);
+      if (maxTextureSize <= 0 || width > maxTextureSize || height > maxTextureSize) {
+         throw new IllegalArgumentException(
+               "MSDF atlas exceeds GPU limit: " + width + "x" + height + " (max " + maxTextureSize + ")");
+      }
+
       long requiredBytes = (long) width * (long) height * 4L;
-      if (requiredBytes > Integer.MAX_VALUE) {
+      if (requiredBytes <= 0L || requiredBytes > Integer.MAX_VALUE) {
          throw new IllegalArgumentException("MSDF texture is too large: " + width + "x" + height);
       }
-      ByteBuffer pixels = data.duplicate();
-      if (!pixels.isDirect() || pixels.remaining() < requiredBytes) {
+
+      ByteBuffer source = data.duplicate();
+      if (!source.isDirect() || source.remaining() < requiredBytes) {
          throw new IllegalArgumentException(
-               "Invalid MSDF pixel buffer: direct=" + pixels.isDirect()
-                     + ", remaining=" + pixels.remaining() + ", required=" + requiredBytes);
+               "Invalid MSDF pixel buffer: direct=" + source.isDirect()
+                     + ", remaining=" + source.remaining() + ", required=" + requiredBytes);
       }
+      source.limit(source.position() + (int) requiredBytes);
 
-      // STB owns the decoded atlas buffer. Copy it into a fresh LWJGL allocation
-      // before handing memory to the NVIDIA driver: this avoids passing an STB
-      // allocator-owned address through the driver upload path.
+      // STBImage owns its decoded buffer. Give OpenGL a separate LWJGL allocation
+      // with a lifetime that is explicitly controlled by this method.
       ByteBuffer uploadPixels = org.lwjgl.system.MemoryUtil.memAlloc((int) requiredBytes);
-      pixels.limit(pixels.position() + (int) requiredBytes);
-      uploadPixels.put(pixels).flip();
+      uploadPixels.put(source).flip();
 
-      // Minecraft and other rendering mods may leave a pixel-unpack buffer or
-      // non-default unpack state bound. With a PBO bound, LWJGL's ByteBuffer
-      // overload can be interpreted against the wrong GL upload state.
       final int previousActiveTexture = GL11.glGetInteger(34016);
       final int previousTexture = GL11.glGetInteger(32873);
       final int previousUnpackBuffer = GL11.glGetInteger(35055);
@@ -545,9 +548,14 @@ public final class GlBackend implements RenderBackend {
       final int previousUnpackSwapBytes = GL11.glGetInteger(3328);
       final int previousUnpackLsbFirst = GL11.glGetInteger(3329);
 
-      int texture = GL11.glGenTextures();
+      int texture = 0;
       boolean uploaded = false;
       try {
+         texture = GL11.glGenTextures();
+         if (texture == 0) {
+            throw new IllegalStateException("OpenGL failed to allocate an MSDF texture");
+         }
+
          GL15.glBindBuffer(35052, 0);
          GL11.glBindTexture(3553, texture);
          GL11.glTexParameteri(3553, 10241, 9729);
@@ -562,23 +570,26 @@ public final class GlBackend implements RenderBackend {
          GL11.glPixelStorei(3316, 0);
          GL11.glPixelStorei(3328, 0);
          GL11.glPixelStorei(3329, 0);
-         pixels.position(0);
+
          GL11.glTexImage2D(3553, 0, 32856, width, height, 0, 6408, 5121, uploadPixels);
          uploaded = true;
          return texture;
       } finally {
-         org.lwjgl.system.MemoryUtil.memFree(uploadPixels);
-         GL11.glBindTexture(3553, previousTexture);
-         GL15.glBindBuffer(35052, previousUnpackBuffer);
-         GL11.glPixelStorei(3317, previousUnpackAlignment);
-         GL11.glPixelStorei(3314, previousUnpackRowLength);
-         GL11.glPixelStorei(3315, previousUnpackSkipRows);
-         GL11.glPixelStorei(3316, previousUnpackSkipPixels);
-         GL11.glPixelStorei(3328, previousUnpackSwapBytes);
-         GL11.glPixelStorei(3329, previousUnpackLsbFirst);
-         GL13.glActiveTexture(previousActiveTexture);
-         if (!uploaded) {
-            GL11.glDeleteTextures(texture);
+         try {
+            GL13.glActiveTexture(previousActiveTexture);
+            GL11.glBindTexture(3553, previousTexture);
+            GL15.glBindBuffer(35052, previousUnpackBuffer);
+            GL11.glPixelStorei(3317, previousUnpackAlignment);
+            GL11.glPixelStorei(3314, previousUnpackRowLength);
+            GL11.glPixelStorei(3315, previousUnpackSkipRows);
+            GL11.glPixelStorei(3316, previousUnpackSkipPixels);
+            GL11.glPixelStorei(3328, previousUnpackSwapBytes);
+            GL11.glPixelStorei(3329, previousUnpackLsbFirst);
+         } finally {
+            org.lwjgl.system.MemoryUtil.memFree(uploadPixels);
+            if (!uploaded && texture != 0) {
+               GL11.glDeleteTextures(texture);
+            }
          }
       }
    }

@@ -97,7 +97,9 @@ public class Optimizer extends Module {
    }
 
    public static boolean shouldRenderHudShadow() {
-      return !isEnabled() || !disableHudShadow.get();
+      // Drop shadows are a frequent per-widget GPU cost. Keep them opt-in
+      // through the Optimizer module instead of paying for them by default.
+      return isEnabled() && !disableHudShadow.get();
    }
 
    public static boolean shouldDisableWeather() {

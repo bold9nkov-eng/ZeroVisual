@@ -69,6 +69,9 @@ public final class GlBackend implements RenderBackend {
    private int preparedBlurTex = 0;
    private int preparedBlurW = 0;
    private int preparedBlurH = 0;
+   private float preparedBlurRadiusPx = -1.0F;
+   private long lastScreenBlurCaptureNanos = 0L;
+   private static final long SCREEN_BLUR_REFRESH_INTERVAL_NANOS = 16_666_667L;
    private float preparedBlurScaleX = 1.0F;
    private float preparedBlurScaleY = 1.0F;
    private int preparedRegionBlurTex = 0;
@@ -734,6 +737,15 @@ public final class GlBackend implements RenderBackend {
    }
 
    public void prepareScreenBlur(int screenW, int screenH, float radiusPx) {
+      long nowNanos = System.nanoTime();
+      float safeRadius = Math.max(0.0F, radiusPx);
+      if (this.preparedBlurTex != 0
+            && this.preparedBlurW == screenW
+            && this.preparedBlurH == screenH
+            && Math.abs(this.preparedBlurRadiusPx - safeRadius) <= 0.05F
+            && nowNanos - this.lastScreenBlurCaptureNanos < SCREEN_BLUR_REFRESH_INTERVAL_NANOS) {
+         return;
+      }
       if (screenW > 0 && screenH > 0) {
          RenderBackend.FrameCapture capture = this.captureFullFrame();
          if (capture.colorTexture() != 0 && capture.width() > 0 && capture.height() > 0) {
@@ -741,7 +753,7 @@ public final class GlBackend implements RenderBackend {
             // Preserve the HUD renderer state so the queued static elements are
             // still drawn after this pass completes.
             int blurred = this.screenBlur.blurFromColorTexture(capture.colorTexture(), capture.width(), capture.height(),
-                    Math.max(0.0F, radiusPx), true);
+                    safeRadius, true);
             if (blurred == 0) {
                this.preparedBlurTex = 0;
                this.preparedBlurW = 0;
@@ -754,6 +766,8 @@ public final class GlBackend implements RenderBackend {
                this.preparedBlurH = capture.height();
                this.preparedBlurScaleX = 1.0F;
                this.preparedBlurScaleY = 1.0F;
+               this.preparedBlurRadiusPx = safeRadius;
+               this.lastScreenBlurCaptureNanos = nowNanos;
             }
          } else {
             this.preparedBlurTex = 0;
@@ -761,6 +775,7 @@ public final class GlBackend implements RenderBackend {
             this.preparedBlurH = 0;
             this.preparedBlurScaleX = 1.0F;
             this.preparedBlurScaleY = 1.0F;
+            this.preparedBlurRadiusPx = -1.0F;
          }
       } else {
          this.preparedBlurTex = 0;

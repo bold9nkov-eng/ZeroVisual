@@ -45,6 +45,16 @@ public class TargetHUD {
    private static float animatedEntityHealthWidth = 0.0F;
    public static Animation openAnimation = new Animation();
    private static final List<TargetHUD.PendingItemRender> pendingItems = new ArrayList<>(4);
+   private static int pendingItemCount = 0;
+
+   private static void queuePendingItem(PlayerEntity player, ItemStack stack, float x, float y, int seed, float scale) {
+      if (pendingItemCount == pendingItems.size()) {
+         pendingItems.add(new TargetHUD.PendingItemRender(player, stack, x, y, seed, scale));
+      } else {
+         pendingItems.get(pendingItemCount).set(player, stack, x, y, seed, scale);
+      }
+      pendingItemCount++;
+   }
    private static final EquipmentSlot[] ARMOR_SLOTS = {
       EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
    };
@@ -60,6 +70,7 @@ public class TargetHUD {
    private static float lastOriginY = 0.0F;
 
    public static void targetHUD(Renderer2D r2, DrawContext drawContext) {
+      pendingItemCount = 0;
       ScaledResolution sr = new ScaledResolution(mc);
       float baseWidth = 194.14F;
       float height = 63.34F;
@@ -192,7 +203,7 @@ public class TargetHUD {
                float rawY = (slotY + 4.5F) / guiScale;
                float scaledX = lastOriginX + (rawX - lastOriginX) * lastScale;
                float scaledY = lastOriginY + (rawY - lastOriginY) * lastScale;
-               pendingItems.add(new TargetHUD.PendingItemRender(targetPlayer, stack, scaledX, scaledY, i, 0.5F * lastScale));
+               queuePendingItem(targetPlayer, stack, scaledX, scaledY, i, 0.5F * lastScale);
             } else {
                r2.pushAlpha(alpha);
                 r2.text(
@@ -220,18 +231,16 @@ public class TargetHUD {
    }
 
    public static void renderPendingItems(DrawContext drawContext) {
-      if (!pendingItems.isEmpty()) {
-         for (TargetHUD.PendingItemRender item : pendingItems) {
-            drawContext.getMatrices().pushMatrix();
-            drawContext.getMatrices().translate(item.x, item.y);
-            drawContext.getMatrices().scale(item.scale, item.scale);
-            drawContext.drawItem(item.stack, -4, -4, item.seed);
-            drawContext.drawStackOverlay(mc.textRenderer, item.stack, -4, -4);
-            drawContext.getMatrices().popMatrix();
-         }
-
-         pendingItems.clear();
+      for (int i = 0; i < pendingItemCount; i++) {
+         TargetHUD.PendingItemRender item = pendingItems.get(i);
+         drawContext.getMatrices().pushMatrix();
+         drawContext.getMatrices().translate(item.x, item.y);
+         drawContext.getMatrices().scale(item.scale, item.scale);
+         drawContext.drawItem(item.stack, -4, -4, item.seed);
+         drawContext.drawStackOverlay(mc.textRenderer, item.stack, -4, -4);
+         drawContext.getMatrices().popMatrix();
       }
+      pendingItemCount = 0;
    }
 
    private static void drawPlayerHeadCustom(Renderer2D r2, Identifier skinTexture, float x, float y, float size,
@@ -275,6 +284,10 @@ public class TargetHUD {
       float scale;
 
       PendingItemRender(PlayerEntity player, ItemStack stack, float x, float y, int seed, float scale) {
+         set(player, stack, x, y, seed, scale);
+      }
+
+      void set(PlayerEntity player, ItemStack stack, float x, float y, int seed, float scale) {
          this.player = player;
          this.stack = stack;
          this.x = x;

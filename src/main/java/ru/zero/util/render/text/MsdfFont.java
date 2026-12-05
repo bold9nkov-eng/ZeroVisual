@@ -135,42 +135,40 @@ final class MsdfFont {
             }
 
             ByteBuffer imageBuffer = ResourceUtils.readBinary(textureResourcePath);
-            MemoryStack stack = MemoryStack.stackPush();
+            imageBuffer.rewind();
 
             int textureId;
             int textureWidth;
             int textureHeight;
-            try {
+            try (MemoryStack stack = MemoryStack.stackPush()) {
                IntBuffer w = stack.mallocInt(1);
                IntBuffer h = stack.mallocInt(1);
                IntBuffer comp = stack.mallocInt(1);
                ByteBuffer image = STBImage.stbi_load_from_memory(imageBuffer, w, h, comp, 4);
                if (image == null) {
-                  throw new IllegalStateException("Failed to load MSDF atlas '" + textureResourcePath + "': " + STBImage.stbi_failure_reason());
+                  throw new IllegalStateException(
+                        "Failed to load MSDF atlas '" + textureResourcePath + "': " + STBImage.stbi_failure_reason());
                }
 
-               textureWidth = w.get(0);
-               textureHeight = h.get(0);
                try {
+                  textureWidth = w.get(0);
+                  textureHeight = h.get(0);
+                  if (textureWidth != atlasWidth || textureHeight != atlasHeight) {
+                     throw new IllegalStateException(
+                           "MSDF atlas dimensions do not match metadata for " + textureResourcePath
+                                 + ": image=" + textureWidth + "x" + textureHeight
+                                 + ", metadata=" + atlasWidth + "x" + atlasHeight);
+                  }
+                  long expectedBytes = (long) textureWidth * (long) textureHeight * 4L;
+                  if (expectedBytes <= 0L || expectedBytes > Integer.MAX_VALUE || image.remaining() < expectedBytes) {
+                     throw new IllegalStateException(
+                           "Invalid decoded MSDF image buffer for " + textureResourcePath
+                                 + ": remaining=" + image.remaining() + ", expected=" + expectedBytes);
+                  }
                   textureId = backend.createMsdfTexture(textureWidth, textureHeight, image);
                } finally {
-                  // STB buffers must be released even when texture upload fails.
                   STBImage.stbi_image_free(image);
                }
-            } catch (Throwable var34) {
-               if (stack != null) {
-                  try {
-                     stack.close();
-                  } catch (Throwable var33) {
-                     var34.addSuppressed(var33);
-                  }
-               }
-
-               throw var34;
-            }
-
-            if (stack != null) {
-               stack.close();
             }
 
             return new MsdfFont(textureId, textureWidth, textureHeight, distanceRange, emSize, lineHeight, ascender, descender, glyphs, directGlyphs, kerning, asciiKerning);
